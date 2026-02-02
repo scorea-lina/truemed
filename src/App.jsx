@@ -216,7 +216,7 @@ const products = [
     hsaEligible: true,
     healthTags: ["iron", "b-vitamins", "energy", "ancestral"],
     description: "Grass-fed beef organ complex",
-    trustScore: 8.8,
+    trustScore: 9.6,
     recommendedFor: {
       metric: "Ferritin",
       value: "45 ng/mL",
@@ -760,12 +760,9 @@ const HealthSignal = ({ icon, label, value, status }) => {
   };
   
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border ${statusColors[status]}`}>
-      <span className="text-xl">{icon}</span>
-      <div className="flex-1 min-w-0">
-        <div className="text-xs opacity-70 uppercase tracking-wide">{label}</div>
-        <div className="font-semibold truncate">{value}</div>
-      </div>
+    <div className={`px-4 py-3 rounded-2xl border ${statusColors[status]}`}>
+      <div className="text-xs opacity-70 uppercase tracking-wide">{label}</div>
+      <div className="font-semibold">{value}</div>
     </div>
   );
 };
@@ -774,7 +771,8 @@ const ProductCard = ({ product, onClick, compact = false, showDiscount = true })
   const owned = isOwned(product.id);
   const discountedPrice = getDiscountedPrice(product.price);
   const hasDiscount = showDiscount && currentTier.discount > 0 && !owned;
-  const showTrustScore = product.trustScore && product.trustScore > 8.0;
+  const showTrustScore = product.trustScore && product.trustScore >= 8.0 && !product.brand.includes('Blueprint');
+  const getTrustLabel = (score) => score >= 9.0 ? 'Excellent' : 'Very Good';
   
   const formatPrice = (price) => {
     return price >= 1000 ? price.toLocaleString() : price;
@@ -797,8 +795,8 @@ const ProductCard = ({ product, onClick, compact = false, showDiscount = true })
           <div className="flex items-center gap-1.5">
             <span className="text-xs text-gray-500">{product.brand}</span>
             {showTrustScore && (
-              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">
-                ⭐ {product.trustScore}
+              <span className="inline-flex items-center text-xs font-medium text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">
+                {product.trustScore} {getTrustLabel(product.trustScore)}
               </span>
             )}
           </div>
@@ -844,8 +842,8 @@ const ProductCard = ({ product, onClick, compact = false, showDiscount = true })
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-gray-500 uppercase tracking-wide">{product.brand}</span>
           {showTrustScore && (
-            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-teal-700 bg-teal-50 px-1 py-0.5 rounded">
-              ⭐ {product.trustScore}
+            <span className="inline-flex items-center text-xs font-medium text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">
+              {product.trustScore} {getTrustLabel(product.trustScore)}
             </span>
           )}
         </div>
@@ -879,7 +877,6 @@ const RecommendationCard = ({ product, onClick, lmnCoverage }) => {
   const [expanded, setExpanded] = React.useState(false);
   const discountedPrice = getDiscountedPrice(product.price);
   const hasDiscount = currentTier.discount > 0;
-  const showTrustScore = product.trustScore && product.trustScore > 8.0;
   
   const formatPrice = (price) => {
     return price >= 1000 ? price.toLocaleString() : price;
@@ -915,14 +912,7 @@ const RecommendationCard = ({ product, onClick, lmnCoverage }) => {
               </button>
             </div>
             <div className="font-bold text-gray-900 mt-1">{product.name}</div>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-sm text-gray-600">{product.brand}</span>
-              {showTrustScore && (
-                <span className="inline-flex items-center gap-0.5 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded">
-                  ⭐ {product.trustScore}
-                </span>
-              )}
-            </div>
+            <div className="text-sm text-gray-600 mt-0.5">{product.brand}</div>
             <div className="mt-2">
               {hasDiscount ? (
                 <div className="flex items-center gap-2">
@@ -940,19 +930,24 @@ const RecommendationCard = ({ product, onClick, lmnCoverage }) => {
       
       {/* Expanded explanation */}
       {expanded && (
-        <div className="mt-3 p-3 bg-teal-50 rounded-xl">
+        <div className="mt-3 p-3 bg-white border border-gray-100 rounded-xl">
           <div className="text-sm text-gray-700 leading-relaxed">
             {product.recommendedFor.reason}
           </div>
         </div>
       )}
 
-      {/* LMN coverage line */}
+      {/* LMN coverage line and Trust Score */}
       {lmnCoverage && (
-        <div className="mt-3 p-3 bg-teal-50 rounded-xl">
-          <div className="text-xs text-teal-800 font-medium">
-            ✓ LMN on file. Buy before LMN expires on {new Date(lmnCoverage.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </div>
+        <div className="mt-3 flex items-center justify-between">
+          <span className="inline-block px-3 py-2 bg-teal-50 rounded-xl text-xs text-teal-800 font-medium">
+            ✓ LMN on file. Expires {new Date(lmnCoverage.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          </span>
+          {product.trustScore && product.trustScore >= 8.0 && !product.brand.includes('Blueprint') && (
+            <span className="inline-block px-3 py-2 bg-teal-50 rounded-xl text-xs text-teal-800 font-medium">
+              {product.trustScore} {product.trustScore >= 9.0 ? 'Excellent' : 'Very Good'}
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -991,6 +986,7 @@ export default function FSAHealthApp() {
   // Split payment state
   const [paymentMethod, setPaymentMethod] = useState('fsa'); // 'fsa', 'visa', 'apple', 'split-visa', 'split-apple'
   const [splitPercentFSA, setSplitPercentFSA] = useState(50);
+  const [showSplitPayment, setShowSplitPayment] = useState(false);
 
   // Restore shop scroll position when returning from product detail
   React.useEffect(() => {
@@ -999,11 +995,25 @@ export default function FSAHealthApp() {
     }
   }, [selectedProduct, currentView]);
 
+  // Scroll to top when entering product detail
+  React.useEffect(() => {
+    if (selectedProduct && shopScrollRef.current) {
+      shopScrollRef.current.scrollTop = 0;
+    }
+  }, [selectedProduct]);
+
   // Order confirmation state
   const [showOrderConfirmation, setShowOrderConfirmation] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [expandedRetailers, setExpandedRetailers] = useState({});
-  
+
+  // Scroll to top when order confirmation page is shown
+  React.useEffect(() => {
+    if (showOrderConfirmation) {
+      window.scrollTo(0, 0);
+    }
+  }, [showOrderConfirmation]);
+
   const fsaBalance = 2847.52;
   
   // Order history with LMNs and receipts
@@ -1013,7 +1023,7 @@ export default function FSAHealthApp() {
       product: {
         name: "Pod 5",
         brand: "Eight Sleep",
-        image: "🛏️",
+        image: "/images/eight-sleep-pod-5.png",
         price: 2995,
       },
       purchaseDate: '2024-11-15',
@@ -1039,10 +1049,10 @@ export default function FSAHealthApp() {
     {
       id: 'order-002',
       product: {
-        name: "Vitamin D-5000",
+        name: "Vitamin C",
         brand: "Thorne",
-        image: "☀️",
-        price: 29,
+        image: "/images/thorne-vitamin-d.png",
+        price: 32,
       },
       purchaseDate: '2024-12-02',
       status: 'delivered',
@@ -1054,15 +1064,15 @@ export default function FSAHealthApp() {
       lmn: {
         id: 'lmn-002',
         provider: 'Dr. Sarah Chen, MD',
-        diagnosis: 'Vitamin D Deficiency (E55.9)',
+        diagnosis: 'Vitamin B Deficiency (E53.8)',
         issued: '2024-12-01',
         expires: '2025-12-01',
         status: 'valid'
       },
       receipt: {
         id: 'rcpt-002',
-        total: 26.97,
-        discount: 2.03,
+        total: 29.76,
+        discount: 2.24,
         date: '2024-12-02',
       }
     },
@@ -1071,13 +1081,13 @@ export default function FSAHealthApp() {
       product: {
         name: "Theragun PRO",
         brand: "Therabody",
-        image: "💆",
+        image: "/images/theragun-pro.png",
         price: 449,
       },
       purchaseDate: '2024-12-20',
       status: 'delivered',
       isSubscription: false,
-      paymentMethod: 'credit',
+      paymentMethod: 'apple',
       reimbursementStatus: 'pending', // Needs action!
       lmn: {
         id: 'lmn-003',
@@ -1097,10 +1107,10 @@ export default function FSAHealthApp() {
     {
       id: 'order-004',
       product: {
-        name: "Peloton Bike",
-        brand: "Peloton",
-        image: "🚴",
-        price: 1495,
+        name: "TICKR Fit Heart Rate Monitor",
+        brand: "Wahoo",
+        image: "/images/wahoo-tickr.png",
+        price: 79,
       },
       purchaseDate: '2025-01-08',
       status: 'shipped',
@@ -1111,24 +1121,24 @@ export default function FSAHealthApp() {
       lmn: {
         id: 'lmn-004',
         provider: 'Dr. Sarah Chen, MD',
-        diagnosis: 'Obesity (E66.9), Cardiovascular Disease Prevention',
+        diagnosis: 'Cardiovascular Monitoring (Z13.6)',
         issued: '2025-01-05',
         expires: '2026-01-05',
         status: 'valid'
       },
       receipt: {
         id: 'rcpt-004',
-        total: 1390.35,
-        discount: 104.65,
+        total: 73.47,
+        discount: 5.53,
         date: '2025-01-08',
       }
     },
     {
       id: 'order-005',
       product: {
-        name: "Longevity Mix",
+        name: "Blueberry Nut Mix",
         brand: "Blueprint by Bryan Johnson",
-        image: "🧬",
+        image: "/images/blue-berry-nut-mix.png",
         price: 79,
       },
       purchaseDate: '2025-01-20',
@@ -1224,8 +1234,12 @@ export default function FSAHealthApp() {
                   
                   return (
                     <div key={`${item.id}-${index}`} className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
-                      <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center text-3xl flex-shrink-0">
-                        {item.image}
+                      <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center text-3xl flex-shrink-0 overflow-hidden">
+                        {item.image.startsWith('http') || item.image.startsWith('/') ? (
+                          <img src={item.image} alt={item.name} className="w-full h-full object-contain p-2" />
+                        ) : (
+                          item.image
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-gray-900 truncate">{item.name}</div>
@@ -1274,54 +1288,6 @@ export default function FSAHealthApp() {
                 </div>
               </div>
 
-              {/* FSA Balance Impact */}
-              <div className="px-6 pb-6">
-                <div className="bg-emerald-50 rounded-2xl p-5 border border-emerald-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-gray-600">Current FSA Balance</span>
-                    <span className="font-semibold text-gray-900">${fsaBalance.toLocaleString()}</span>
-                  </div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-gray-600">
-                      {paymentMethod === 'split-visa' || paymentMethod === 'split-apple' 
-                        ? `FSA Portion (${splitPercentFSA}%)`
-                        : paymentMethod === 'fsa'
-                          ? 'This Order'
-                          : 'FSA Portion'}
-                    </span>
-                    <span className="font-semibold text-red-600">
-                      {paymentMethod === 'fsa' 
-                        ? `-$${formatPrice(cartTotal.toFixed(2))}`
-                        : paymentMethod === 'split-visa' || paymentMethod === 'split-apple'
-                          ? `-$${formatPrice((cartTotal * splitPercentFSA / 100).toFixed(2))}`
-                          : '$0.00'}
-                    </span>
-                  </div>
-                  {(paymentMethod === 'split-visa' || paymentMethod === 'split-apple') && (
-                    <div className="flex items-center justify-between mb-2 text-gray-400">
-                      <span className="text-sm">
-                        {paymentMethod === 'split-visa' ? 'Visa' : 'Apple Pay'} Portion ({100 - splitPercentFSA}%)
-                      </span>
-                      <span className="font-semibold">
-                        ${formatPrice((cartTotal * (100 - splitPercentFSA) / 100).toFixed(2))}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between pt-2 border-t border-emerald-200">
-                    <span className="text-sm font-semibold text-gray-900">Balance After Purchase</span>
-                    <span className="font-bold text-lg text-emerald-600">
-                      ${formatPrice((fsaBalance - (
-                        paymentMethod === 'fsa' 
-                          ? cartTotal 
-                          : paymentMethod === 'split-visa' || paymentMethod === 'split-apple'
-                            ? (cartTotal * splitPercentFSA / 100)
-                            : 0
-                      )).toFixed(2))}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
               {/* Payment Method */}
               <div className="px-6 pb-6">
                 <div className="text-sm font-semibold text-gray-900 mb-3">Payment Method</div>
@@ -1337,7 +1303,7 @@ export default function FSAHealthApp() {
                   >
                     <span className="text-lg">🏦</span>
                     <div className="flex-1">
-                      <div className="text-sm font-medium text-gray-900">FSA Card •••• 4821</div>
+                      <div className="text-sm font-medium text-gray-900">FSA Debit •••• 4821</div>
                       <div className="text-xs text-gray-500">Primary · FSA Eligible</div>
                     </div>
                     <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs ${
@@ -1358,7 +1324,7 @@ export default function FSAHealthApp() {
                   >
                     <span className="text-lg">💳</span>
                     <div className="flex-1">
-                      <div className="text-sm font-medium text-gray-900">Visa •••• 7892</div>
+                      <div className="text-sm font-medium text-gray-900">Credit Card •••• 7892</div>
                       <div className="text-xs text-gray-500">Personal Card</div>
                     </div>
                     <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs ${
@@ -1390,58 +1356,75 @@ export default function FSAHealthApp() {
                   </button>
                 </div>
                 
-                {/* Split Payment Options */}
+                {/* Split Payment Options - Collapsible */}
                 <div className="mt-4">
-                  <div className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Split Payment</div>
-                  <div className="space-y-2">
-                    {/* Split with Visa */}
-                    <button 
-                      onClick={() => setPaymentMethod('split-visa')}
-                      className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                        paymentMethod === 'split-visa' 
-                          ? 'bg-gradient-to-r from-emerald-50 to-blue-50 border-teal-300' 
-                          : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
-                      }`}
+                  <button
+                    onClick={() => setShowSplitPayment(!showSplitPayment)}
+                    className="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
+                  >
+                    <span className="text-sm font-medium text-gray-600">Split Payment</span>
+                    <svg
+                      className={`w-5 h-5 text-gray-400 transition-transform ${showSplitPayment || paymentMethod.startsWith('split-') ? 'rotate-180' : ''}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
                     >
-                      <div className="flex -space-x-1">
-                        <span className="text-base bg-white rounded-full p-1 shadow-sm">🏦</span>
-                        <span className="text-base bg-white rounded-full p-1 shadow-sm">💳</span>
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-sm font-medium text-gray-900">FSA + Visa</div>
-                        <div className="text-xs text-gray-500">Split between both cards</div>
-                      </div>
-                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs ${
-                        paymentMethod === 'split-visa' ? 'bg-teal-700' : 'border-2 border-gray-300'
-                      }`}>
-                        {paymentMethod === 'split-visa' && '✓'}
-                      </span>
-                    </button>
-                    
-                    {/* Split with Apple Pay */}
-                    <button 
-                      onClick={() => setPaymentMethod('split-apple')}
-                      className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                        paymentMethod === 'split-apple' 
-                          ? 'bg-gradient-to-r from-emerald-50 to-gray-100 border-teal-300' 
-                          : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
-                      }`}
-                    >
-                      <div className="flex -space-x-1">
-                        <span className="text-base bg-white rounded-full p-1 shadow-sm">🏦</span>
-                        <span className="text-base bg-white rounded-full p-1 shadow-sm"></span>
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-sm font-medium text-gray-900">FSA + Apple Pay</div>
-                        <div className="text-xs text-gray-500">Split between FSA and Apple Pay</div>
-                      </div>
-                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs ${
-                        paymentMethod === 'split-apple' ? 'bg-teal-700' : 'border-2 border-gray-300'
-                      }`}>
-                        {paymentMethod === 'split-apple' && '✓'}
-                      </span>
-                    </button>
-                  </div>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+
+                  {(showSplitPayment || paymentMethod.startsWith('split-')) && (
+                    <div className="space-y-2 mt-3">
+                      {/* Split with Visa */}
+                      <button
+                        onClick={() => setPaymentMethod('split-visa')}
+                        className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
+                          paymentMethod === 'split-visa'
+                            ? 'bg-gradient-to-r from-emerald-50 to-blue-50 border-teal-300'
+                            : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        <div className="flex -space-x-1">
+                          <span className="text-base bg-white rounded-full p-1 shadow-sm">🏦</span>
+                          <span className="text-base bg-white rounded-full p-1 shadow-sm">💳</span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium text-gray-900">FSA + Visa</div>
+                          <div className="text-xs text-gray-500">Split between both cards</div>
+                        </div>
+                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs ${
+                          paymentMethod === 'split-visa' ? 'bg-teal-700' : 'border-2 border-gray-300'
+                        }`}>
+                          {paymentMethod === 'split-visa' && '✓'}
+                        </span>
+                      </button>
+
+                      {/* Split with Apple Pay */}
+                      <button
+                        onClick={() => setPaymentMethod('split-apple')}
+                        className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
+                          paymentMethod === 'split-apple'
+                            ? 'bg-gradient-to-r from-emerald-50 to-gray-100 border-teal-300'
+                            : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        <div className="flex -space-x-1">
+                          <span className="text-base bg-white rounded-full p-1 shadow-sm">🏦</span>
+                          <span className="text-base bg-white rounded-full p-1 shadow-sm"></span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium text-gray-900">FSA + Apple Pay</div>
+                          <div className="text-xs text-gray-500">Split between FSA and Apple Pay</div>
+                        </div>
+                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs ${
+                          paymentMethod === 'split-apple' ? 'bg-teal-700' : 'border-2 border-gray-300'
+                        }`}>
+                          {paymentMethod === 'split-apple' && '✓'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
                 </div>
                 
                 {/* Split Payment Configuration */}
@@ -1467,7 +1450,7 @@ export default function FSAHealthApp() {
                       <div className="bg-white rounded-xl p-3 border border-emerald-200">
                         <div className="flex items-center gap-2 mb-2">
                           <span className="text-sm">🏦</span>
-                          <span className="text-xs font-medium text-gray-700">FSA Card</span>
+                          <span className="text-xs font-medium text-gray-700">FSA Debit</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <input
@@ -1551,8 +1534,8 @@ export default function FSAHealthApp() {
               </div>
 
               {/* Checkout Button */}
-              <div className="px-6 pb-8">
-                <button 
+              <div className="px-6 pb-24">
+                <button
                   onClick={() => {
                     const orderData = {
                       id: `ORD-${Date.now()}`,
@@ -1562,15 +1545,15 @@ export default function FSAHealthApp() {
                       total: cartTotal,
                       paymentMethod,
                       splitPercentFSA: paymentMethod.startsWith('split-') ? splitPercentFSA : null,
-                      fsaAmount: paymentMethod === 'fsa' 
-                        ? cartTotal 
-                        : paymentMethod.startsWith('split-') 
-                          ? cartTotal * splitPercentFSA / 100 
+                      fsaAmount: paymentMethod === 'fsa'
+                        ? cartTotal
+                        : paymentMethod.startsWith('split-')
+                          ? cartTotal * splitPercentFSA / 100
                           : 0,
-                      secondaryAmount: paymentMethod.startsWith('split-') 
-                        ? cartTotal * (100 - splitPercentFSA) / 100 
-                        : paymentMethod !== 'fsa' 
-                          ? cartTotal 
+                      secondaryAmount: paymentMethod.startsWith('split-')
+                        ? cartTotal * (100 - splitPercentFSA) / 100
+                        : paymentMethod !== 'fsa'
+                          ? cartTotal
                           : 0,
                       date: new Date().toISOString(),
                       estimatedDelivery: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
@@ -1594,6 +1577,91 @@ export default function FSAHealthApp() {
             </>
           )}
         </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40">
+          <div className="max-w-md mx-auto flex">
+            {/* For You */}
+            <button
+              onClick={() => {
+                setShowCart(false);
+                setCurrentView('home');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'home' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+              </svg>
+              <span className="text-xs font-medium">For You</span>
+            </button>
+
+            {/* Shop */}
+            <button
+              onClick={() => {
+                setShowCart(false);
+                setCurrentView('shop');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              <span className="text-xs font-medium">Shop</span>
+            </button>
+
+            {/* Rewards */}
+            <button
+              onClick={() => {
+                setShowCart(false);
+                setCurrentView('rewards');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'rewards' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              <span className="text-xs font-medium">Rewards</span>
+            </button>
+
+            {/* Insights */}
+            <button
+              onClick={() => {
+                setShowCart(false);
+                setCurrentView('insights');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              <span className="text-xs font-medium">Insights</span>
+            </button>
+
+            {/* Orders */}
+            <button
+              onClick={() => {
+                setShowCart(false);
+                setCurrentView('orders');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'orders' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              <span className="text-xs font-medium">Orders</span>
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -1611,12 +1679,52 @@ export default function FSAHealthApp() {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-md mx-auto bg-white min-h-screen relative pb-20">
+          {/* Top Navigation Header */}
+          <div className="bg-teal-700 px-6 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg viewBox="0 0 24 24" className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <circle cx="12" cy="7.5" r="2"/>
+                  <path d="M12 9.5v4M8 12h8M12 13.5l-2.5 4M12 13.5l2.5 4" strokeLinecap="round"/>
+                </svg>
+                <span className="text-xl font-bold text-white">Truemed</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    setShowOrderConfirmation(false);
+                    setConfirmedOrder(null);
+                    setShowCart(true);
+                  }}
+                  className="relative w-9 h-9 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shadow-sm"
+                >
+                  <svg className="w-5 h-5 text-teal-700" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowOrderConfirmation(false);
+                    setConfirmedOrder(null);
+                    setShowProfileDrawer(true);
+                  }}
+                  className="w-9 h-9 bg-white rounded-full flex items-center justify-center text-teal-700 font-semibold text-sm shadow-sm hover:shadow-md transition-shadow"
+                >
+                  V
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Success Header */}
           <div className="bg-gradient-to-br from-teal-700 to-teal-600 px-6 py-8 text-white">
             <div className="flex justify-center mb-4">
               <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
                 <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                  <span className="text-4xl">✓</span>
+                  <svg className="w-10 h-10 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
                 </div>
               </div>
             </div>
@@ -1653,7 +1761,7 @@ export default function FSAHealthApp() {
                 
                 {/* Expanded Info */}
                 {expandedRetailers[retailer] && (
-                  <div className="mb-3 p-3 bg-gray-50 rounded-xl">
+                  <div className="mb-3 px-1">
                     <p className="text-xs text-gray-500">
                       Your items will be shipped directly by {retailer}. You will receive a confirmation email and tracking information from {retailer}.
                     </p>
@@ -1664,8 +1772,12 @@ export default function FSAHealthApp() {
                 <div className="space-y-3">
                   {items.map((item, idx) => (
                     <div key={`${item.id}-${idx}`} className="flex items-center gap-3">
-                      <div className="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">
-                        {item.image}
+                      <div className="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden">
+                        {item.image.startsWith('http') || item.image.startsWith('/') ? (
+                          <img src={item.image} alt={item.name} className="w-full h-full object-contain p-1" />
+                        ) : (
+                          item.image
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="font-medium text-gray-900 text-sm truncate">{item.name}</div>
@@ -1715,7 +1827,7 @@ export default function FSAHealthApp() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-sm">🏦</span>
-                        <span className="text-sm text-gray-600">FSA Card •••• 4821</span>
+                        <span className="text-sm text-gray-600">FSA Debit •••• 4821</span>
                       </div>
                       <span className="text-sm font-semibold text-emerald-600">
                         ${formatPrice(confirmedOrder.fsaAmount.toFixed(2))}
@@ -1731,7 +1843,7 @@ export default function FSAHealthApp() {
                         </span>
                         <span className="text-sm text-gray-600">
                           {confirmedOrder.paymentMethod === 'visa' || confirmedOrder.paymentMethod === 'split-visa' 
-                            ? 'Visa •••• 7892' 
+                            ? 'Credit Card •••• 7892' 
                             : 'Apple Pay'}
                         </span>
                       </div>
@@ -1774,39 +1886,95 @@ export default function FSAHealthApp() {
               View Order Details
             </button>
           </div>
-
-          {/* Truemed Branding Footer */}
-          <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-center gap-2">
-            <span className="text-sm text-gray-400">Powered by</span>
-            <span className="font-bold text-emerald-600">Truemed</span>
-          </div>
         </div>
         
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40">
           <div className="max-w-md mx-auto flex">
-            {[
-              { id: 'home', icon: '✨', label: 'For You' },
-              { id: 'shop', icon: '🛍️', label: 'Shop' },
-              { id: 'orders', icon: '📦', label: 'Orders' },
-              { id: 'rewards', icon: '🎁', label: 'Rewards' },
-              { id: 'insights', icon: '📊', label: 'Insights' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setShowOrderConfirmation(false);
-                  setConfirmedOrder(null);
-                  setCurrentView(tab.id);
-                }}
-                className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                  currentView === tab.id ? 'text-teal-700' : 'text-gray-400'
-                }`}
-              >
-                <span className="text-xl">{tab.icon}</span>
-                <span className="text-xs font-medium">{tab.label}</span>
-              </button>
-            ))}
+            {/* For You */}
+            <button
+              onClick={() => {
+                setShowOrderConfirmation(false);
+                setConfirmedOrder(null);
+                setCurrentView('home');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'home' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+              </svg>
+              <span className="text-xs font-medium">For You</span>
+            </button>
+
+            {/* Shop */}
+            <button
+              onClick={() => {
+                setShowOrderConfirmation(false);
+                setConfirmedOrder(null);
+                setCurrentView('shop');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              <span className="text-xs font-medium">Shop</span>
+            </button>
+
+            {/* Rewards */}
+            <button
+              onClick={() => {
+                setShowOrderConfirmation(false);
+                setConfirmedOrder(null);
+                setCurrentView('rewards');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'rewards' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              <span className="text-xs font-medium">Rewards</span>
+            </button>
+
+            {/* Insights */}
+            <button
+              onClick={() => {
+                setShowOrderConfirmation(false);
+                setConfirmedOrder(null);
+                setCurrentView('insights');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              <span className="text-xs font-medium">Insights</span>
+            </button>
+
+            {/* Orders */}
+            <button
+              onClick={() => {
+                setShowOrderConfirmation(false);
+                setConfirmedOrder(null);
+                setCurrentView('orders');
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'orders' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              <span className="text-xs font-medium">Orders</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1919,7 +2087,7 @@ export default function FSAHealthApp() {
                   <div className="space-y-4">
                     <div className="flex justify-between py-3 border-b border-gray-200">
                       <span className="text-gray-500">Patient</span>
-                      <span className="font-medium">Veronica S.</span>
+                      <span className="font-medium">Veronica T.</span>
                     </div>
                     <div className="flex justify-between py-3 border-b border-gray-200">
                       <span className="text-gray-500">Provider</span>
@@ -2121,7 +2289,7 @@ export default function FSAHealthApp() {
                   <div className="flex justify-between py-3 border-b border-gray-200">
                     <span className="text-gray-500">Payment Method</span>
                     <span className="font-medium">
-                      {order.paymentMethod === 'fsa' ? '🏦 FSA Card •••• 4821' : '💳 Credit Card •••• 7892'}
+                      {order.paymentMethod === 'fsa' ? 'FSA Debit •••• 4821' : 'Credit Card •••• 7892'}
                     </span>
                   </div>
                 </div>
@@ -2209,19 +2377,21 @@ export default function FSAHealthApp() {
     }
   }
 
-  // Product Detail View
-  if (selectedProduct) {
+  // Helper function to render product detail content
+  const renderProductDetail = () => {
+    if (!selectedProduct) return null;
+
     const owned = isOwned(selectedProduct.id);
     const ownedSource = getOwnedSource(selectedProduct.id);
     const discountedPrice = getDiscountedPrice(selectedProduct.price);
     const hasDiscount = currentTier.discount > 0 && !owned;
-    
+
     return (
-      <div className="min-h-screen bg-white">
-        <div className="max-w-md mx-auto bg-white min-h-screen">
-          {/* Header */}
-          <div className="sticky top-0 bg-white/90 backdrop-blur-lg z-10 px-4 py-3 flex items-center gap-4 border-b border-gray-100">
-            <button 
+      <>
+        {/* Product Detail Header */}
+        <div className="sticky top-0 bg-white z-30 px-4 pt-6 pb-3 flex items-center justify-between border-b border-gray-100 shadow-sm">
+          <div className="flex items-center gap-4">
+            <button
               onClick={() => setSelectedProduct(null)}
               className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center"
             >
@@ -2229,144 +2399,151 @@ export default function FSAHealthApp() {
             </button>
             <span className="font-medium">Product Details</span>
           </div>
-
-          {/* Product Image */}
-          <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center text-8xl relative overflow-hidden">
-            {selectedProduct.image.startsWith('http') || selectedProduct.image.startsWith('/') ? (
-              <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-contain p-8" />
-            ) : (
-              selectedProduct.image
-            )}
-            {owned && (
-              <div className="absolute top-4 right-4 bg-emerald-500 text-white text-sm font-semibold px-3 py-1.5 rounded-full">
-                Owned
-              </div>
-            )}
-            {hasDiscount && !owned && (
-              <div className="absolute top-4 right-4 bg-teal-700 text-white text-sm font-semibold px-3 py-1.5 rounded-full">
-                {currentTier.discount}% OFF
-              </div>
-            )}
-            {/* LMN on file badge - only show if LMN was set when product was selected */}
-            {!owned && selectedProductLmn && (
-              <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl px-4 py-3 shadow-lg">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-emerald-600">✓</span>
-                  <span className="text-gray-700 font-medium">LMN on file</span>
-                  <span className="text-gray-400">·</span>
-                  <span className="text-gray-500">Expires {new Date(selectedProductLmn.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Product Info */}
-          <div className="p-6">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-gray-500 uppercase tracking-wide">{selectedProduct.brand}</span>
-              {selectedProduct.hsaEligible && (
-                <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded-full font-medium">FSA Eligible ✓</span>
-              )}
-              {selectedProduct.trustScore && selectedProduct.trustScore > 8.0 && (
-                <span className="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-2 py-1 rounded-full font-medium flex items-center gap-1">
-                  <span>⭐</span>
-                  <span>{selectedProduct.trustScore} Trust Score</span>
+          <div className="flex items-center gap-3">
+            {/* Cart Icon */}
+            <button
+              onClick={() => setShowCart(true)}
+              className="relative w-9 h-9 bg-teal-700 rounded-full flex items-center justify-center hover:bg-teal-800 transition-colors shadow-sm"
+            >
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+              </svg>
+              {cart.length > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-white text-teal-700 text-xs font-bold rounded-full flex items-center justify-center">
+                  {cart.length}
                 </span>
               )}
-            </div>
-            <h1 className="text-2xl font-bold mt-2">{selectedProduct.name}</h1>
-            <p className="text-gray-500 text-sm mt-1">{selectedProduct.productType}</p>
-            <p className="text-gray-600 mt-2">{selectedProduct.description}</p>
-            
-            {!owned && (
-              <div className="mt-4">
-                {hasDiscount ? (
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl font-bold">${formatPrice(discountedPrice)}</span>
-                    <span className="text-xl text-gray-400 line-through">${formatPrice(selectedProduct.price)}</span>
-                    <span className="px-2 py-1 bg-teal-100 text-teal-800 rounded-full text-sm font-semibold">
-                      {currentTier.name} · {currentTier.discount}% off
-                    </span>
-                  </div>
-                ) : (
-                  <div className="text-3xl font-bold">${formatPrice(selectedProduct.price)}</div>
-                )}
-              </div>
-            )}
-
-            {/* Owned Status */}
-            {owned && (
-              <div className="mt-6 p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
-                <div className="flex items-center gap-2 text-emerald-700 font-semibold">
-                  <span>✓</span>
-                  <span>You already own this</span>
-                </div>
-                <p className="mt-2 text-sm text-emerald-600">
-                  Detected via {ownedSource}
-                </p>
-              </div>
-            )}
-
-            {/* Recommendation Reason */}
-            {selectedProduct.recommendedFor && !owned && (
-              <div className="mt-6 p-4 bg-gradient-to-br from-teal-50 to-teal-50 rounded-2xl border border-teal-100">
-                <div className="flex items-center gap-2 text-teal-800 font-semibold text-sm">
-                  <span>✨</span>
-                  <span>Recommended based on your health data</span>
-                </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="px-3 py-2 bg-white rounded-xl">
-                    <div className="text-xs text-gray-500">{selectedProduct.recommendedFor.metric}</div>
-                    <div className="font-bold text-teal-800">{selectedProduct.recommendedFor.value}</div>
-                  </div>
-                </div>
-                <p className="mt-3 text-sm text-gray-700 leading-relaxed">
-                  {selectedProduct.recommendedFor.reason}
-                </p>
-              </div>
-            )}
-
-            {/* Purchase Section */}
-            {!owned && (
-              <div className="mt-8 p-4 bg-gray-50 rounded-2xl">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-gray-600">Your FSA Balance</span>
-                  <span className="font-bold text-lg">${fsaBalance.toLocaleString()}</span>
-                </div>
-                <div className="flex items-center justify-between mb-4 pb-4 border-b border-gray-200">
-                  <span className="text-gray-600">After purchase</span>
-                  <span className="font-bold text-lg text-emerald-600">
-                    ${(fsaBalance - discountedPrice).toLocaleString()}
-                  </span>
-                </div>
-                <button 
-                  onClick={() => {
-                    addToCart(selectedProduct);
-                    setSelectedProduct(null);
-                  }}
-                  className="w-full py-4 bg-gray-900 text-white rounded-2xl font-semibold text-lg hover:bg-gray-800 transition-colors"
-                >
-                  Add to Cart · ${formatPrice(discountedPrice)}
-                </button>
-              </div>
-            )}
-            
-            {/* Owned - Show related recommendations */}
-            {owned && (
-              <div className="mt-8">
-                <h3 className="font-semibold text-gray-900 mb-3">Related products</h3>
-                <div className="space-y-2">
-                  {products.filter(p => !isOwned(p.id) && p.healthTags.some(t => selectedProduct.healthTags.includes(t))).slice(0, 3).map(p => (
-                    <ProductCard key={p.id} product={p} onClick={() => setSelectedProduct(p)} compact />
-                  ))}
-                </div>
-              </div>
-            )}
+            </button>
+            {/* Profile */}
+            <button
+              onClick={() => setShowProfileDrawer(true)}
+              className="w-9 h-9 bg-gray-100 rounded-full flex items-center justify-center text-gray-700 font-semibold text-sm hover:bg-gray-200 transition-colors"
+            >
+              V
+            </button>
           </div>
         </div>
-      </div>
+
+        {/* Product Image */}
+        <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center text-8xl relative overflow-hidden">
+          {selectedProduct.image.startsWith('http') || selectedProduct.image.startsWith('/') ? (
+            <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-contain p-8" />
+          ) : (
+            selectedProduct.image
+          )}
+          {owned && (
+            <div className="absolute top-4 right-4 bg-emerald-500 text-white text-sm font-semibold px-3 py-1.5 rounded-full">
+              Owned
+            </div>
+          )}
+          {hasDiscount && !owned && (
+            <div className="absolute top-4 right-4 bg-teal-700 text-white text-sm font-semibold px-3 py-1.5 rounded-full">
+              {currentTier.discount}% OFF
+            </div>
+          )}
+          {!owned && selectedProductLmn && (
+            <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl px-4 py-3 shadow-lg">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-emerald-600">✓</span>
+                <span className="text-gray-700 font-medium">LMN on file</span>
+                <span className="text-gray-400">·</span>
+                <span className="text-gray-500">Expires {new Date(selectedProductLmn.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Product Info */}
+        <div className="p-6 pb-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm text-gray-500 uppercase tracking-wide">{selectedProduct.brand}</span>
+            {selectedProduct.trustScore && selectedProduct.trustScore >= 8.0 && !selectedProduct.brand.includes('Blueprint') && (
+              <span className="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-2 py-1 rounded-full font-medium">
+                {selectedProduct.trustScore} {selectedProduct.trustScore >= 9.0 ? 'Excellent' : 'Very Good'} Trust Score
+              </span>
+            )}
+          </div>
+          <h1 className="text-2xl font-bold mt-2">{selectedProduct.name}</h1>
+          <p className="text-gray-500 text-sm mt-1">{selectedProduct.productType}</p>
+          <p className="text-gray-600 mt-2">{selectedProduct.description}</p>
+
+          {!owned && (
+            <div className="mt-4">
+              {hasDiscount ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl font-bold">${formatPrice(discountedPrice)}</span>
+                  <span className="text-xl text-gray-400 line-through">${formatPrice(selectedProduct.price)}</span>
+                  <span className="px-2 py-1 bg-teal-100 text-teal-800 rounded-full text-sm font-semibold">
+                    {currentTier.name} · {currentTier.discount}% off
+                  </span>
+                </div>
+              ) : (
+                <div className="text-3xl font-bold">${formatPrice(selectedProduct.price)}</div>
+              )}
+            </div>
+          )}
+
+          {owned && (
+            <div className="mt-6 p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
+              <div className="flex items-center gap-2 text-emerald-700 font-semibold">
+                <span>✓</span>
+                <span>You already own this</span>
+              </div>
+              <p className="mt-2 text-sm text-emerald-600">
+                Detected via {ownedSource}
+              </p>
+            </div>
+          )}
+
+          {selectedProduct.recommendedFor && !owned && (
+            <div className="mt-6 p-4 bg-white rounded-2xl shadow-md border border-gray-100">
+              <div className="flex items-center gap-2 text-teal-700 font-semibold text-sm">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+                </svg>
+                <span>Recommended based on your health data</span>
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="px-3 py-2 bg-gray-50 rounded-xl">
+                  <div className="text-xs text-gray-500">{selectedProduct.recommendedFor.metric}</div>
+                  <div className="font-bold text-gray-800">{selectedProduct.recommendedFor.value}</div>
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-gray-700 leading-relaxed">
+                {selectedProduct.recommendedFor.reason}
+              </p>
+            </div>
+          )}
+
+          {!owned && (
+            <div className="mt-4 p-4 bg-gray-50 rounded-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-gray-600">Your FSA Balance</span>
+                <span className="font-bold text-lg">${fsaBalance.toLocaleString()}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-600">After purchase</span>
+                <span className="font-bold text-lg text-emerald-600">
+                  ${(fsaBalance - discountedPrice).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {owned && (
+            <div className="mt-8">
+              <h3 className="font-semibold text-gray-900 mb-3">Related products</h3>
+              <div className="space-y-2">
+                {products.filter(p => !isOwned(p.id) && p.healthTags.some(t => selectedProduct.healthTags.includes(t))).slice(0, 3).map(p => (
+                  <ProductCard key={p.id} product={p} onClick={() => setSelectedProduct(p)} compact />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </>
     );
-  }
+  };
 
   return (
     <div className="h-screen bg-white flex justify-center">
@@ -2392,7 +2569,7 @@ export default function FSAHealthApp() {
                 V
               </div>
               <div>
-                <div className="font-semibold text-gray-900">Veronica S.</div>
+                <div className="font-semibold text-gray-900">Veronica T.</div>
                 <div className="text-xs text-gray-500">veronica@email.com</div>
               </div>
             </div>
@@ -2471,14 +2648,14 @@ export default function FSAHealthApp() {
                 <div className="flex items-center gap-3 p-3 bg-emerald-50 rounded-xl">
                   <span className="text-lg">🏦</span>
                   <div className="flex-1">
-                    <div className="text-sm font-medium text-gray-900">FSA Card •••• 4821</div>
+                    <div className="text-sm font-medium text-gray-900">FSA Debit •••• 4821</div>
                     <div className="text-xs text-gray-500">Primary</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
                   <span className="text-lg">💳</span>
                   <div className="flex-1">
-                    <div className="text-sm font-medium text-gray-900">Visa •••• 7892</div>
+                    <div className="text-sm font-medium text-gray-900">Credit Card •••• 7892</div>
                     <div className="text-xs text-gray-500">Personal Card</div>
                   </div>
                 </div>
@@ -2592,11 +2769,11 @@ export default function FSAHealthApp() {
                 {expandedBalanceSections.reimbursements && (
                   <div className="pl-6 pb-3 space-y-1 text-xs text-gray-500">
                     <div className="flex justify-between">
-                      <span>Theragun PRO (submitted)</span>
+                      <span>Theragun PRO</span>
                       <span>-$417.57</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Longevity Mix (submitted)</span>
+                      <span>Blueberry Mix</span>
                       <span>-$73.47</span>
                     </div>
                   </div>
@@ -2618,11 +2795,11 @@ export default function FSAHealthApp() {
                 {expandedBalanceSections.subscriptions && (
                   <div className="pl-6 pb-3 space-y-1 text-xs text-gray-500">
                     <div className="flex justify-between">
-                      <span>Vitamin D-5000 (Nov 2)</span>
+                      <span>Vitamin C (Nov 2)</span>
                       <span>-$26.97</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Longevity Mix (Nov 20)</span>
+                      <span>Blueberry Mix (Nov 20)</span>
                       <span>-$73.47</span>
                     </div>
                   </div>
@@ -2735,17 +2912,27 @@ export default function FSAHealthApp() {
           }}
         >
 
-        {/* Persistent Top Header */}
-        <div className="sticky top-0 z-30 bg-teal-700">
+        {/* Persistent Top Header - hidden when viewing product details */}
+        {!selectedProduct && (
+        <div className="sticky top-0 z-30 bg-teal-700 relative overflow-hidden">
+          {/* Subtle wave overlay */}
+          <div className="absolute inset-0 opacity-30" style={{
+            background: `
+              radial-gradient(ellipse 80% 50% at 20% 120%, rgba(0,0,0,0.15) 0%, transparent 50%),
+              radial-gradient(ellipse 60% 40% at 70% 110%, rgba(0,0,0,0.12) 0%, transparent 45%),
+              radial-gradient(ellipse 90% 60% at 90% 130%, rgba(0,0,0,0.1) 0%, transparent 55%)
+            `
+          }} />
           {/* Header Bar */}
-          <div className="px-6 pt-4 pb-10">
+          <div className="px-6 pt-4 pb-7 relative z-10">
             {/* Logo row */}
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 {/* Truemed Logo */}
-                <svg viewBox="0 0 24 24" className="w-6 h-6 text-white" fill="currentColor">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none"/>
-                  <path d="M8 12h8M12 8v8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                <svg viewBox="0 0 24 24" className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <circle cx="12" cy="7.5" r="2"/>
+                  <path d="M12 9.5v4M8 12h8M12 13.5l-2.5 4M12 13.5l2.5 4" strokeLinecap="round"/>
                 </svg>
                 <span className="text-xl font-bold text-white">Truemed</span>
               </div>
@@ -2778,7 +2965,7 @@ export default function FSAHealthApp() {
             </div>
             
             {/* Balance section - shows on home */}
-            {currentView === 'home' && (
+            {!selectedProduct && currentView === 'home' && (
               <button 
                 onClick={() => {
                   setShowBalanceDrawer(true);
@@ -2786,47 +2973,41 @@ export default function FSAHealthApp() {
                 }}
                 className="text-left w-full"
               >
-                <div className="flex items-end justify-between">
+                <div className="flex justify-between gap-6">
                   <div>
-                    <div className="text-teal-200 text-sm">FSA Balance</div>
+                    <div className="text-teal-200 text-sm mb-1">FSA Balance</div>
                     <div className="text-3xl font-bold text-white">${Math.floor(fsaBalance).toLocaleString()}</div>
                   </div>
-                  <div className="text-right flex items-end gap-1">
+                  <div className="text-right flex items-start gap-1">
                     <div>
-                      <div className="text-teal-200 text-sm">Available to Spend</div>
+                      <div className="text-teal-200 text-sm mb-1">Available to Spend</div>
                       <div className="text-3xl font-bold text-white">
                         ${(fsaBalance - 491.04 - 100.44 - manualEntries.reduce((sum, e) => sum + e.amount, 0)).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0})}
                       </div>
+                      <span className="inline-block text-sm bg-white/20 text-white px-3 py-1.5 rounded-full font-medium mt-3">72 days left</span>
                     </div>
-                    <span className="text-teal-300 text-2xl pb-1">›</span>
+                    <span className="text-teal-300 text-2xl pt-6">›</span>
                   </div>
-                </div>
-                <div className="flex items-center gap-2 mt-4">
-                  <span className="text-xs bg-white/20 text-white px-3 py-1 rounded-full font-medium">{currentTier.name} • {currentTier.discount}% off</span>
-                  <span className="text-xs bg-white/20 text-white px-3 py-1 rounded-full font-medium">⏱ 72 days left</span>
                 </div>
               </button>
             )}
             
             {/* Page title for other views */}
-            {currentView === 'shop' && (
-              <div className="flex justify-between items-center w-full">
-                <div>
-                  <h1 className="text-2xl font-bold text-white">Shop</h1>
-                  <p className="text-teal-200 text-sm">FSA/HSA eligible products</p>
-                </div>
-                <div className="bg-white/20 px-3 py-1.5 rounded-full">
+            {!selectedProduct && currentView === 'shop' && (
+              <div className="w-full">
+                <h1 className="text-2xl font-bold text-white">Shop</h1>
+                <div className="bg-white/20 px-3 py-1.5 rounded-full inline-block mt-2">
                   <span className="text-white text-sm font-medium">{currentTier.discount}% off · {currentTier.name}</span>
                 </div>
               </div>
             )}
-            {currentView === 'orders' && (
+            {!selectedProduct && currentView === 'orders' && (
               <div>
                 <h1 className="text-2xl font-bold text-white">Orders</h1>
                 <p className="text-teal-200 text-sm">Track your purchases</p>
               </div>
             )}
-            {currentView === 'rewards' && (
+            {!selectedProduct && currentView === 'rewards' && (
               <div className="flex justify-between items-end w-full">
                 <div>
                   <p className="text-teal-200 text-sm">Total Saved</p>
@@ -2838,7 +3019,7 @@ export default function FSAHealthApp() {
                 </div>
               </div>
             )}
-            {currentView === 'insights' && (
+            {!selectedProduct && currentView === 'insights' && (
               <div>
                 <h1 className="text-2xl font-bold text-white">Insights</h1>
                 <p className="text-teal-200 text-sm">Your health data</p>
@@ -2846,17 +3027,35 @@ export default function FSAHealthApp() {
             )}
           </div>
         </div>
-        
+        )}
+
         {/* White content area with rounded top corners */}
-        <div className="bg-white rounded-t-3xl -mt-6 relative z-20 min-h-screen pt-3 pb-20">
-        
+        <div className={`bg-white rounded-t-3xl -mt-6 relative z-20 min-h-screen pt-3 ${selectedProduct ? 'pb-4' : 'pb-20'}`}>
+
+        {/* PRODUCT DETAIL VIEW - shown when a product is selected */}
+        {selectedProduct && renderProductDetail()}
+
         {/* HOME VIEW */}
-        {currentView === 'home' && (
+        {!selectedProduct && currentView === 'home' && (
           <>
             {/* Personalized Recommendations */}
             <div className="px-6 pt-6 mb-6">
-              <h2 className="font-semibold text-gray-900 mb-3">Recommended for You</h2>
-              <p className="text-sm text-gray-500 mb-4">Based on your connected health data</p>
+              <h2 className="text-xl font-bold text-teal-700 mb-1">Recommended for You</h2>
+              <p className="text-xs text-gray-500 mb-2">Based on your connected health data</p>
+              <button
+                onClick={() => setCurrentView('insights')}
+                className="flex items-center gap-3 mb-4 overflow-x-auto hide-scrollbar text-left"
+                style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}
+              >
+                {dataSources.filter(s => s.connected).slice(0, 5).map(source => (
+                  <div key={source.id} className="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
+                    <span>{source.name}</span>
+                    <svg className="w-3.5 h-3.5 text-teal-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                  </div>
+                ))}
+              </button>
               <div className="space-y-3">
                 {recommendedProducts.map((product, index) => {
                   // Map LMN coverage to first 4 recommended products based on health condition overlap
@@ -2898,7 +3097,7 @@ export default function FSAHealthApp() {
         )}
 
         {/* RECOMMENDATIONS VIEW */}
-        {currentView === 'recommendations' && (
+        {!selectedProduct && currentView === 'recommendations' && (
           <>
             <div className="px-6 pt-12 pb-6">
               <h1 className="text-2xl font-bold">Recommended for You</h1>
@@ -2921,7 +3120,7 @@ export default function FSAHealthApp() {
         )}
 
         {/* SHOP VIEW */}
-        {currentView === 'shop' && (
+        {!selectedProduct && currentView === 'shop' && (
           <>
             <div className="px-6 pt-6 pb-4">
               {/* Search */}
@@ -2975,11 +3174,11 @@ export default function FSAHealthApp() {
         )}
 
         {/* INSIGHTS VIEW */}
-        {currentView === 'insights' && (
+        {!selectedProduct && currentView === 'insights' && (
           <>
             {/* Health Signals Summary */}
             <div className="px-6 pt-6 mb-6">
-              <div className="bg-gradient-to-br from-teal-50 to-teal-50 rounded-2xl p-4 border border-teal-100">
+              <div className="bg-white rounded-2xl p-4 shadow-lg border border-gray-100">
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="font-semibold text-gray-900">Your Health Signals</h2>
                 </div>
@@ -3091,7 +3290,7 @@ export default function FSAHealthApp() {
         )}
 
         {/* ORDERS VIEW */}
-        {currentView === 'orders' && (
+        {!selectedProduct && currentView === 'orders' && (
           <>
             <div className="px-6 pt-6 pb-4">
               {/* Toggle */}
@@ -3125,9 +3324,9 @@ export default function FSAHealthApp() {
                     {/* Order Header */}
                     <div className="p-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center text-2xl overflow-hidden">
+                        <div className="w-16 h-16 bg-gray-50 rounded-xl flex items-center justify-center text-2xl overflow-hidden flex-shrink-0">
                           {order.product.image.startsWith('http') || order.product.image.startsWith('/') ? (
-                            <img src={order.product.image} alt={order.product.name} className="w-full h-full object-contain p-1" />
+                            <img src={order.product.image} alt={order.product.name} className="w-full h-full object-contain p-2" />
                           ) : (
                             order.product.image
                           )}
@@ -3137,7 +3336,7 @@ export default function FSAHealthApp() {
                             <span className="font-semibold text-gray-900">{order.product.name}</span>
                             {order.isSubscription && (
                               <span className="text-xs px-1.5 py-0.5 bg-teal-100 text-teal-800 rounded font-medium">
-                                🔄 {order.subscriptionFrequency}
+                                {order.subscriptionFrequency}
                               </span>
                             )}
                           </div>
@@ -3146,7 +3345,7 @@ export default function FSAHealthApp() {
                         <div className="text-right">
                           <div className="font-bold text-gray-900">${order.receipt.total.toLocaleString()}</div>
                           <div className="text-xs text-gray-400 mt-0.5">
-                            {order.paymentMethod === 'fsa' ? '🏦 FSA' : '💳'}
+                            {order.paymentMethod === 'fsa' ? 'FSA Debit' : order.paymentMethod === 'apple' ? 'Apple Pay' : 'Credit Card'}
                           </div>
                         </div>
                       </div>
@@ -3185,7 +3384,7 @@ export default function FSAHealthApp() {
         )}
 
         {/* REWARDS VIEW */}
-        {currentView === 'rewards' && (
+        {!selectedProduct && currentView === 'rewards' && (
           <>
             {/* Level Path */}
             <div className="px-6 pt-6 mb-6">
@@ -3210,13 +3409,15 @@ export default function FSAHealthApp() {
                         }`}>
                           {isCurrent ? (
                             <div className="text-center text-white">
-                              <div className="text-lg font-black">{tier.discount}%</div>
+                              <div className="text-lg font-black leading-none">{tier.discount}%</div>
+                              <div className="text-xs font-medium">off</div>
                             </div>
                           ) : isUnlocked ? (
                             <span className="text-2xl">✓</span>
                           ) : (
                             <div className="text-center">
-                              <div className={`text-lg font-black ${isNext ? 'text-teal-600' : 'text-gray-300'}`}>{tier.discount}%</div>
+                              <div className={`text-lg font-black leading-none ${isNext ? 'text-teal-600' : 'text-gray-300'}`}>{tier.discount}%</div>
+                              <div className={`text-xs font-medium ${isNext ? 'text-teal-600' : 'text-gray-300'}`}>off</div>
                             </div>
                           )}
                         </div>
@@ -3228,7 +3429,7 @@ export default function FSAHealthApp() {
                           <div className="text-sm text-gray-500">{tier.minSources} sources connected</div>
                         </div>
                         {(isUnlocked || isCurrent) && (
-                          <span className="text-emerald-500 text-xl">✓</span>
+                          <span className="text-teal-600 text-xl">✓</span>
                         )}
                         {!isUnlocked && !isCurrent && (
                           <span className="text-gray-400 text-xl">🔒</span>
@@ -3248,7 +3449,7 @@ export default function FSAHealthApp() {
                   <span className="font-bold text-lg text-gray-900">Level Up Now</span>
                 </div>
                 <p className="text-gray-600 text-sm mb-4">
-                  Connect {sourcesToNextTier} more to unlock {nextTier?.discount}% off and hyper-personalize your recommendations
+                  You are {sourcesToNextTier} more health data connection{sourcesToNextTier !== 1 ? 's' : ''} away from {nextTier?.name} level: {nextTier?.discount}% off everything
                 </p>
 
                 {/* All unconnected sources */}
@@ -3261,7 +3462,6 @@ export default function FSAHealthApp() {
                       <span className="text-2xl">{source.icon}</span>
                       <div className="flex-1">
                         <div className="font-medium text-gray-900">{source.name}</div>
-                        <div className="text-xs text-teal-600">Tap to connect</div>
                       </div>
                       <div className="w-8 h-8 bg-teal-100 rounded-full flex items-center justify-center">
                         <span className="text-lg text-teal-600">+</span>
@@ -3278,12 +3478,31 @@ export default function FSAHealthApp() {
         </div>{/* End white content area */}
         </div>{/* End scrollable content area */}
 
+        {/* Sticky Add to Cart Button - shows when viewing product detail */}
+        {selectedProduct && !isOwned(selectedProduct.id) && (
+          <div className="bg-white border-t border-gray-100 px-6 py-4 flex-shrink-0">
+            <button
+              onClick={() => {
+                setCart([...cart, selectedProduct]);
+                setCartConfirmation(selectedProduct);
+              }}
+              className="w-full py-4 bg-gray-900 text-white rounded-2xl font-semibold text-lg"
+            >
+              Add to Cart · ${formatPrice(getDiscountedPrice(selectedProduct.price))}
+            </button>
+          </div>
+        )}
+
         {/* Bottom Navigation */}
         <div className="bg-white border-t border-gray-100 flex-shrink-0">
           <div className="flex">
             {/* For You */}
             <button
-              onClick={() => setCurrentView('home')}
+              onClick={() => {
+                setCurrentView('home');
+                setSelectedProduct(null);
+                if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
+              }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
                 currentView === 'home' ? 'text-teal-700' : 'text-gray-400'
               }`}
@@ -3293,10 +3512,15 @@ export default function FSAHealthApp() {
               </svg>
               <span className="text-xs font-medium">For You</span>
             </button>
-            
+
             {/* Shop */}
             <button
-              onClick={() => setCurrentView('shop')}
+              onClick={() => {
+                setCurrentView('shop');
+                setSelectedProduct(null);
+                setShopScrollPosition(0);
+                if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
+              }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
                 currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
               }`}
@@ -3306,23 +3530,14 @@ export default function FSAHealthApp() {
               </svg>
               <span className="text-xs font-medium">Shop</span>
             </button>
-            
-            {/* Orders */}
-            <button
-              onClick={() => setCurrentView('orders')}
-              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'orders' ? 'text-teal-700' : 'text-gray-400'
-              }`}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-              </svg>
-              <span className="text-xs font-medium">Orders</span>
-            </button>
-            
+
             {/* Rewards */}
             <button
-              onClick={() => setCurrentView('rewards')}
+              onClick={() => {
+                setCurrentView('rewards');
+                setSelectedProduct(null);
+                if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
+              }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
                 currentView === 'rewards' ? 'text-teal-700' : 'text-gray-400'
               }`}
@@ -3332,10 +3547,14 @@ export default function FSAHealthApp() {
               </svg>
               <span className="text-xs font-medium">Rewards</span>
             </button>
-            
+
             {/* Insights */}
             <button
-              onClick={() => setCurrentView('insights')}
+              onClick={() => {
+                setCurrentView('insights');
+                setSelectedProduct(null);
+                if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
+              }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
                 currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
               }`}
@@ -3344,6 +3563,23 @@ export default function FSAHealthApp() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
               </svg>
               <span className="text-xs font-medium">Insights</span>
+            </button>
+
+            {/* Orders */}
+            <button
+              onClick={() => {
+                setCurrentView('orders');
+                setSelectedProduct(null);
+                if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
+              }}
+              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
+                currentView === 'orders' ? 'text-teal-700' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              <span className="text-xs font-medium">Orders</span>
             </button>
           </div>
         </div>
@@ -3361,8 +3597,12 @@ export default function FSAHealthApp() {
               <div className="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-4" />
               
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center text-3xl">
-                  {cartConfirmation.image}
+                <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center text-3xl overflow-hidden">
+                  {cartConfirmation.image.startsWith('http') || cartConfirmation.image.startsWith('/') ? (
+                    <img src={cartConfirmation.image} alt={cartConfirmation.name} className="w-full h-full object-contain p-2" />
+                  ) : (
+                    cartConfirmation.image
+                  )}
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 text-emerald-600 font-medium mb-1">
@@ -3374,14 +3614,14 @@ export default function FSAHealthApp() {
                 </div>
               </div>
 
-              <div className="flex gap-3">
-                <button 
+              <div className="flex gap-3 mb-4">
+                <button
                   onClick={() => setCartConfirmation(null)}
                   className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold"
                 >
                   Continue Shopping
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     setCartConfirmation(null);
                     setSelectedProduct(null);
@@ -3392,6 +3632,96 @@ export default function FSAHealthApp() {
                   <span>View Cart</span>
                   <span className="px-2 py-0.5 bg-white/20 rounded-full text-sm">{cart.length}</span>
                 </button>
+              </div>
+
+              {/* Bottom Navigation */}
+              <div className="border-t border-gray-100 -mx-6 px-6 pt-2">
+                <div className="flex">
+                  {/* For You */}
+                  <button
+                    onClick={() => {
+                      setCartConfirmation(null);
+                      setSelectedProduct(null);
+                      setCurrentView('home');
+                    }}
+                    className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
+                      currentView === 'home' ? 'text-teal-700' : 'text-gray-400'
+                    }`}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                    </svg>
+                    <span className="text-xs font-medium">For You</span>
+                  </button>
+
+                  {/* Shop */}
+                  <button
+                    onClick={() => {
+                      setCartConfirmation(null);
+                      setSelectedProduct(null);
+                      setCurrentView('shop');
+                    }}
+                    className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
+                      currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+                    }`}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                    </svg>
+                    <span className="text-xs font-medium">Shop</span>
+                  </button>
+
+                  {/* Rewards */}
+                  <button
+                    onClick={() => {
+                      setCartConfirmation(null);
+                      setSelectedProduct(null);
+                      setCurrentView('rewards');
+                    }}
+                    className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
+                      currentView === 'rewards' ? 'text-teal-700' : 'text-gray-400'
+                    }`}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                    </svg>
+                    <span className="text-xs font-medium">Rewards</span>
+                  </button>
+
+                  {/* Insights */}
+                  <button
+                    onClick={() => {
+                      setCartConfirmation(null);
+                      setSelectedProduct(null);
+                      setCurrentView('insights');
+                    }}
+                    className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
+                      currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
+                    }`}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                    </svg>
+                    <span className="text-xs font-medium">Insights</span>
+                  </button>
+
+                  {/* Orders */}
+                  <button
+                    onClick={() => {
+                      setCartConfirmation(null);
+                      setSelectedProduct(null);
+                      setCurrentView('orders');
+                    }}
+                    className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
+                      currentView === 'orders' ? 'text-teal-700' : 'text-gray-400'
+                    }`}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                    </svg>
+                    <span className="text-xs font-medium">Orders</span>
+                  </button>
+                </div>
               </div>
             </div>
           </>
