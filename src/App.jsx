@@ -987,6 +987,8 @@ export default function FSAHealthApp() {
   const [paymentMethod, setPaymentMethod] = useState('fsa'); // 'fsa', 'visa', 'apple', 'split-visa', 'split-apple'
   const [splitPercentFSA, setSplitPercentFSA] = useState(50);
   const [showSplitPayment, setShowSplitPayment] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState('cart'); // 'cart' or 'payment'
+  const [showCartItems, setShowCartItems] = useState(false); // collapsed cart items on payment step
 
   // Restore shop scroll position when returning from product detail
   React.useEffect(() => {
@@ -1017,7 +1019,7 @@ export default function FSAHealthApp() {
   const fsaBalance = 2847.52;
   
   // Order history with LMNs and receipts
-  const orders = [
+  const [orders, setOrders] = useState([
     {
       id: 'order-001',
       product: {
@@ -1163,7 +1165,7 @@ export default function FSAHealthApp() {
         date: '2025-01-20',
       }
     },
-  ];
+  ]);
   const recommendedProducts = products.filter(p => p.recommendedFor && !isOwned(p.id));
   
   const filteredProducts = products.filter(p => {
@@ -1199,13 +1201,20 @@ export default function FSAHealthApp() {
         <div className="max-w-md mx-auto bg-white min-h-screen">
           {/* Header */}
           <div className="sticky top-0 bg-white/90 backdrop-blur-lg z-10 px-4 py-3 flex items-center gap-4 border-b border-gray-100">
-            <button 
-              onClick={() => setShowCart(false)}
+            <button
+              onClick={() => {
+                if (checkoutStep === 'payment') {
+                  setCheckoutStep('cart');
+                } else {
+                  setShowCart(false);
+                  setCheckoutStep('cart');
+                }
+              }}
               className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center"
             >
               ←
             </button>
-            <span className="font-medium">Your Cart</span>
+            <span className="font-medium">{checkoutStep === 'payment' ? 'Review order' : 'Your Cart'}</span>
             <span className="ml-auto text-sm text-gray-500">{cart.length} item{cart.length !== 1 ? 's' : ''}</span>
           </div>
 
@@ -1214,9 +1223,10 @@ export default function FSAHealthApp() {
               <div className="text-6xl mb-4">🛒</div>
               <div className="text-xl font-semibold text-gray-900 mb-2">Your cart is empty</div>
               <p className="text-gray-500 mb-6">Add some products to get started</p>
-              <button 
+              <button
                 onClick={() => {
                   setShowCart(false);
+                  setCheckoutStep('cart');
                   setCurrentView('shop');
                 }}
                 className="px-6 py-3 bg-gray-900 text-white rounded-xl font-semibold"
@@ -1226,7 +1236,8 @@ export default function FSAHealthApp() {
             </div>
           ) : (
             <>
-              {/* Cart Items */}
+              {/* Cart Items - Cart Step Only */}
+              {checkoutStep === 'cart' && (
               <div className="p-6 space-y-3">
                 {cart.map((item, index) => {
                   const discountedPrice = getDiscountedPrice(item.price);
@@ -1263,9 +1274,11 @@ export default function FSAHealthApp() {
                   );
                 })}
               </div>
+              )}
 
-              {/* Order Summary */}
-              <div className="px-6 pb-6">
+              {/* Order Summary - Cart Step Only */}
+              {checkoutStep === 'cart' && (
+              <div className="px-6 pb-44">
                 <div className="bg-gray-50 rounded-2xl p-5">
                   <div className="text-sm font-semibold text-gray-900 mb-3">Order Summary</div>
                   
@@ -1280,16 +1293,113 @@ export default function FSAHealthApp() {
                         <span>-${formatPrice((cart.reduce((sum, item) => sum + item.price, 0) - cartTotal).toFixed(2))}</span>
                       </div>
                     )}
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Shipping & Handling</span>
+                      <span className="text-emerald-600 font-medium">Free</span>
+                    </div>
                     <div className="flex justify-between pt-2 border-t border-gray-200">
-                      <span className="font-semibold text-gray-900">Total</span>
+                      <div>
+                        <span className="font-semibold text-gray-900">Total</span>
+                        <span className="text-xs text-gray-500 ml-1">Before tax</span>
+                      </div>
                       <span className="font-bold text-lg text-gray-900">${formatPrice(cartTotal.toFixed(2))}</span>
                     </div>
                   </div>
                 </div>
               </div>
+              )}
 
-              {/* Payment Method */}
-              <div className="px-6 pb-6">
+              {/* Order Details - Payment Step */}
+              {checkoutStep === 'payment' && (
+              <div className="px-6 pt-4 pb-4 space-y-4">
+                {/* Collapsible Cart Items */}
+                <div className="bg-gray-50 rounded-2xl overflow-hidden">
+                  <button
+                    onClick={() => setShowCartItems(!showCartItems)}
+                    className="w-full p-4 flex items-center justify-between text-left"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex -space-x-2">
+                        {cart.slice(0, 3).map((item, idx) => (
+                          <div key={idx} className="w-8 h-8 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden">
+                            {item.image.startsWith('http') || item.image.startsWith('/') ? (
+                              <img src={item.image} alt="" className="w-full h-full object-contain p-1" />
+                            ) : (
+                              <span className="text-xs">{item.image}</span>
+                            )}
+                          </div>
+                        ))}
+                        {cart.length > 3 && (
+                          <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center text-xs font-medium text-gray-600">
+                            +{cart.length - 3}
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-sm font-medium text-gray-900">{cart.length} item{cart.length !== 1 ? 's' : ''}</span>
+                    </div>
+                    <svg
+                      className={`w-5 h-5 text-gray-400 transition-transform ${showCartItems ? 'rotate-180' : ''}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+
+                  {showCartItems && (
+                    <div className="px-4 pb-4 space-y-2">
+                      {cart.map((item, index) => (
+                        <div key={`${item.id}-${index}`} className="flex items-center gap-3 p-2 bg-white rounded-xl">
+                          <div className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {item.image.startsWith('http') || item.image.startsWith('/') ? (
+                              <img src={item.image} alt={item.name} className="w-full h-full object-contain p-1" />
+                            ) : (
+                              item.image
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium text-gray-900 truncate">{item.name}</div>
+                            <div className="text-xs text-gray-500">{item.brand}</div>
+                          </div>
+                          <div className="text-sm font-semibold text-gray-900">${formatPrice(getDiscountedPrice(item.price))}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Shipping Details */}
+                <div className="bg-gray-50 rounded-2xl p-5">
+                  <div className="text-sm font-semibold text-gray-900 mb-3">Shipping Details</div>
+                  <div className="text-sm">
+                    <div className="text-gray-500 mb-1">Ship to:</div>
+                    <div className="text-gray-900 font-medium">Veronica Tong</div>
+                    <div className="text-gray-600">123 South Congress Ave, Austin, TX 78700</div>
+                  </div>
+                </div>
+
+              </div>
+              )}
+
+              {/* Checkout Button - Cart Step */}
+              {checkoutStep === 'cart' && (
+                <div className="fixed bottom-16 left-0 right-0 bg-white border-t border-gray-100 p-4 z-30">
+                  <div className="max-w-md mx-auto">
+                    <button
+                      onClick={() => setCheckoutStep('payment')}
+                      className="w-full py-4 bg-gray-900 text-white rounded-2xl font-semibold text-lg hover:bg-gray-800 transition-colors"
+                    >
+                      Checkout
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Payment Method - Payment Step */}
+              {checkoutStep === 'payment' && (
+              <div className="px-6 pb-44">
                 <div className="text-sm font-semibold text-gray-900 mb-3">Payment Method</div>
                 <div className="space-y-2">
                   {/* FSA Only */}
@@ -1301,7 +1411,6 @@ export default function FSAHealthApp() {
                         : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
-                    <span className="text-lg">🏦</span>
                     <div className="flex-1">
                       <div className="text-sm font-medium text-gray-900">FSA Debit •••• 4821</div>
                       <div className="text-xs text-gray-500">Primary · FSA Eligible</div>
@@ -1322,7 +1431,6 @@ export default function FSAHealthApp() {
                         : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
-                    <span className="text-lg">💳</span>
                     <div className="flex-1">
                       <div className="text-sm font-medium text-gray-900">Credit Card •••• 7892</div>
                       <div className="text-xs text-gray-500">Personal Card</div>
@@ -1343,7 +1451,6 @@ export default function FSAHealthApp() {
                         : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
-                    <span className={`text-lg ${paymentMethod === 'apple' ? 'grayscale invert' : ''}`}></span>
                     <div className="flex-1">
                       <div className={`text-sm font-medium ${paymentMethod === 'apple' ? 'text-white' : 'text-gray-900'}`}>Apple Pay</div>
                       <div className={`text-xs ${paymentMethod === 'apple' ? 'text-gray-300' : 'text-gray-500'}`}>Express checkout</div>
@@ -1385,10 +1492,6 @@ export default function FSAHealthApp() {
                             : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                         }`}
                       >
-                        <div className="flex -space-x-1">
-                          <span className="text-base bg-white rounded-full p-1 shadow-sm">🏦</span>
-                          <span className="text-base bg-white rounded-full p-1 shadow-sm">💳</span>
-                        </div>
                         <div className="flex-1">
                           <div className="text-sm font-medium text-gray-900">FSA + Visa</div>
                           <div className="text-xs text-gray-500">Split between both cards</div>
@@ -1409,10 +1512,6 @@ export default function FSAHealthApp() {
                             : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                         }`}
                       >
-                        <div className="flex -space-x-1">
-                          <span className="text-base bg-white rounded-full p-1 shadow-sm">🏦</span>
-                          <span className="text-base bg-white rounded-full p-1 shadow-sm"></span>
-                        </div>
                         <div className="flex-1">
                           <div className="text-sm font-medium text-gray-900">FSA + Apple Pay</div>
                           <div className="text-xs text-gray-500">Split between FSA and Apple Pay</div>
@@ -1531,10 +1630,37 @@ export default function FSAHealthApp() {
                     )}
                   </div>
                 )}
-              </div>
 
-              {/* Checkout Button */}
-              <div className="px-6 pb-24">
+                {/* Order details */}
+                <div className="bg-gray-50 rounded-2xl p-5 mt-4">
+                  <div className="text-sm font-semibold text-gray-900 mb-3">Order details</div>
+
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Total Before Tax</span>
+                      <span className="text-gray-900">${formatPrice(cartTotal.toFixed(2))}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Shipping & Handling</span>
+                      <span className="text-emerald-600 font-medium">Free</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Tax</span>
+                      <span className="text-gray-900">${formatPrice((cartTotal * 0.0875).toFixed(2))}</span>
+                    </div>
+                    <div className="flex justify-between pt-2 border-t border-gray-200">
+                      <span className="font-semibold text-gray-900">Order Total</span>
+                      <span className="font-bold text-lg text-gray-900">${formatPrice((cartTotal * 1.0875).toFixed(2))}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              )}
+
+              {/* Confirm Button - Payment Step */}
+              {checkoutStep === 'payment' && (
+              <div className="fixed bottom-16 left-0 right-0 bg-white border-t border-gray-100 p-4 z-30">
+                <div className="max-w-md mx-auto">
                 <button
                   onClick={() => {
                     const orderData = {
@@ -1561,19 +1687,49 @@ export default function FSAHealthApp() {
                     setConfirmedOrder(orderData);
                     setShowOrderConfirmation(true);
                     setShowCart(false);
+
+                    // Add each item as an order to the orders list
+                    const today = new Date().toISOString().split('T')[0];
+                    const newOrders = cart.map((item, index) => ({
+                      id: `order-${Date.now()}-${index}`,
+                      product: {
+                        name: item.name,
+                        brand: item.brand,
+                        image: item.image,
+                        price: item.price,
+                      },
+                      purchaseDate: today,
+                      status: 'processing',
+                      isSubscription: false,
+                      paymentMethod: paymentMethod.startsWith('split-') ? paymentMethod.replace('split-', '') : paymentMethod,
+                      reimbursementStatus: paymentMethod === 'fsa' || paymentMethod.startsWith('split-') ? null : 'pending',
+                      lmn: {
+                        id: `lmn-${Date.now()}-${index}`,
+                        provider: 'Dr. Sarah Chen, MD',
+                        diagnosis: item.recommendedFor?.metric ? `${item.recommendedFor.metric} Support` : 'Preventive Health',
+                        issued: today,
+                        expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                        status: 'valid'
+                      },
+                      receipt: {
+                        id: `rcpt-${Date.now()}-${index}`,
+                        total: getDiscountedPrice(item.price),
+                        discount: item.price - getDiscountedPrice(item.price),
+                        date: today,
+                      }
+                    }));
+                    setOrders(prev => [...newOrders, ...prev]);
+
                     setCart([]);
+                    setCheckoutStep('cart');
                   }}
                   className="w-full py-4 bg-gray-900 text-white rounded-2xl font-semibold text-lg hover:bg-gray-800 transition-colors"
                 >
-                  {paymentMethod === 'split-visa' || paymentMethod === 'split-apple' ? (
-                    <span>
-                      Confirm · ${formatPrice((cartTotal * splitPercentFSA / 100).toFixed(2))} FSA + ${formatPrice((cartTotal * (100 - splitPercentFSA) / 100).toFixed(2))} {paymentMethod === 'split-visa' ? 'Visa' : 'Apple Pay'}
-                    </span>
-                  ) : (
-                    <span>Confirm · ${formatPrice(cartTotal.toFixed(2))}</span>
-                  )}
+                  Place Order
                 </button>
+                </div>
               </div>
+              )}
             </>
           )}
         </div>
@@ -3251,8 +3407,6 @@ export default function FSAHealthApp() {
               
               {/* Not Connected */}
               <div>
-                <div className="text-xs text-gray-500 uppercase tracking-wide mb-2">Available to Connect ({dataSources.filter(s => !s.connected).length})</div>
-                
                 {/* Discount incentive banner */}
                 {nextTier && (
                   <div className="mb-3 p-3 bg-gradient-to-r from-teal-50 to-teal-50 border border-teal-200 rounded-xl">
@@ -3260,7 +3414,7 @@ export default function FSAHealthApp() {
                       <span className="text-lg">⚡</span>
                       <div className="flex-1">
                         <div className="text-sm font-semibold text-teal-800">
-                          Connect {sourcesToNextTier} more to unlock {nextTier.discount}% off
+                          Add {sourcesToNextTier} more to unlock {nextTier.discount}% off
                         </div>
                         <div className="text-xs text-teal-700">
                           You're currently at {currentTier.discount}% • Next level: {nextTier.name}
@@ -3279,7 +3433,7 @@ export default function FSAHealthApp() {
                         <div className="text-xs text-gray-400">{source.category}</div>
                       </div>
                       <button className="px-3 py-1.5 bg-gray-900 text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors">
-                        Connect
+                        Add
                       </button>
                     </div>
                   ))}
@@ -3413,7 +3567,7 @@ export default function FSAHealthApp() {
                               <div className="text-xs font-medium">off</div>
                             </div>
                           ) : isUnlocked ? (
-                            <span className="text-2xl">✓</span>
+                            <span className="text-2xl">{tier.name === 'Bronze' ? '📦' : '✓'}</span>
                           ) : (
                             <div className="text-center">
                               <div className={`text-lg font-black leading-none ${isNext ? 'text-teal-600' : 'text-gray-300'}`}>{tier.discount}%</div>
@@ -3426,7 +3580,11 @@ export default function FSAHealthApp() {
                             {tier.name}
                             {isCurrent && <span className="ml-2 text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full">YOU</span>}
                           </div>
-                          <div className="text-sm text-gray-500">{tier.minSources} sources connected</div>
+                          <div className="text-sm text-gray-500">
+                            {tier.name === 'Bronze' ? 'Free shipping unlocked' :
+                             tier.name === 'Silver' ? '7% off unlocked' :
+                             `${tier.minSources} sources connected`}
+                          </div>
                         </div>
                         {(isUnlocked || isCurrent) && (
                           <span className="text-teal-600 text-xl">✓</span>
