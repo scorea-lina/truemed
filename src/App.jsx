@@ -126,6 +126,42 @@ const products = [
     }
   },
   {
+    id: 'thorne-magnesium',
+    name: "Magnesium Glycinate",
+    brand: "Thorne",
+    price: 42,
+    image: "/images/thorne-magnesium-glycinate.png",
+    category: "Supplements",
+    productType: "Mineral Supplement",
+    hsaEligible: true,
+    healthTags: ["sleep", "recovery", "stress", "muscle"],
+    description: "Highly absorbable magnesium for sleep, muscle relaxation, and stress support",
+    trustScore: 9.3,
+    recommendedFor: {
+      metric: "HRV",
+      value: "38ms",
+      reason: "Your HRV is below baseline. Magnesium supports nervous system regulation and may help improve HRV and sleep quality."
+    }
+  },
+  {
+    id: 'thorne-omega-3',
+    name: "Super EPA Pro",
+    brand: "Thorne",
+    price: 56,
+    image: "/images/thorne-omega-3.png",
+    category: "Supplements",
+    productType: "Fish Oil Supplement",
+    hsaEligible: true,
+    healthTags: ["inflammation", "heart", "brain", "recovery"],
+    description: "High-concentration EPA omega-3 for inflammation and cardiovascular support",
+    trustScore: 9.1,
+    recommendedFor: {
+      metric: "hs-CRP",
+      value: "Moderate",
+      reason: "Your inflammation markers are elevated. EPA omega-3s are clinically shown to reduce hs-CRP and support cardiovascular health."
+    }
+  },
+  {
     id: 'dose-cholesterol',
     name: "Dose for Cholesterol",
     brand: "Dose",
@@ -944,12 +980,85 @@ const RecommendationCard = ({ product, onClick, lmnCoverage }) => {
             ✓ LMN on file. Expires {new Date(lmnCoverage.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
           </span>
           {product.trustScore && product.trustScore >= 8.0 && !product.brand.includes('Blueprint') && (
-            <span className="inline-block px-3 py-2 bg-teal-50 rounded-xl text-xs text-teal-800 font-medium">
-              {product.trustScore} {product.trustScore >= 9.0 ? 'Excellent' : 'Very Good'}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 rounded-lg text-xs text-amber-700 font-medium border border-amber-200">
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              {product.trustScore} Trust Score
             </span>
           )}
         </div>
       )}
+    </div>
+  );
+};
+
+// Carousel Card - simplified card for horizontal carousels (For You section only)
+const CarouselCard = ({ product, onClick }) => {
+  const discountedPrice = getDiscountedPrice(product.price);
+  const hasDiscount = currentTier.discount > 0;
+
+  const formatPrice = (price) => {
+    return price >= 1000 ? price.toLocaleString() : price;
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      className="flex-shrink-0 w-36 bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-md transition-all text-left"
+    >
+      <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
+        {product.image.startsWith('http') || product.image.startsWith('/') ? (
+          <img src={product.image} alt={product.name} className="w-full h-full object-contain p-2" />
+        ) : (
+          <span className="text-4xl">{product.image}</span>
+        )}
+      </div>
+      <div className="p-3">
+        <div className="text-xs text-gray-500 uppercase tracking-wide truncate">{product.brand}</div>
+        <div className="font-medium text-gray-900 text-sm mt-0.5 line-clamp-2 min-h-[2.5rem]">{product.name}</div>
+        <div className="mt-1.5">
+          {hasDiscount ? (
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-sm">${formatPrice(discountedPrice)}</span>
+              <span className="text-xs text-gray-400 line-through">${formatPrice(product.price)}</span>
+            </div>
+          ) : (
+            <span className="font-bold text-sm">${formatPrice(product.price)}</span>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+};
+
+// Carousel Section - horizontal scrolling row with header
+const CarouselSection = ({ title, products, onProductClick, onHeaderClick }) => {
+  if (!products || products.length === 0) return null;
+
+  return (
+    <div className="mb-6">
+      <button
+        onClick={() => onHeaderClick && onHeaderClick(title, products)}
+        className="px-6 mb-3 flex items-center justify-between w-full text-left group"
+      >
+        <h3 className="font-semibold text-gray-900">{title}</h3>
+        <svg className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+      <div
+        className="flex gap-3 overflow-x-auto px-6 pb-2 hide-scrollbar"
+        style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}
+      >
+        {products.map(product => (
+          <CarouselCard
+            key={product.id}
+            product={product}
+            onClick={() => onProductClick(product)}
+          />
+        ))}
+      </div>
     </div>
   );
 };
@@ -1008,6 +1117,17 @@ export default function FSAHealthApp() {
   const [showOrderConfirmation, setShowOrderConfirmation] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [expandedRetailers, setExpandedRetailers] = useState({});
+
+  // Category filter view state (for For You page)
+  const [showCategoryFilter, setShowCategoryFilter] = useState(false);
+  const [filterCategory, setFilterCategory] = useState(null);
+  const [homeSearchQuery, setHomeSearchQuery] = useState('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const [recentSearches, setRecentSearches] = useState(['bulking up', 'animal-based', 'peloton', 'mattresses']);
+  const [searchInputFocused, setSearchInputFocused] = useState(false);
+  const [expandedCarousel, setExpandedCarousel] = useState(null); // { title, products }
+  const [aiInsightsExpanded, setAiInsightsExpanded] = useState(false);
+  const [showAiRecommendations, setShowAiRecommendations] = useState(false);
 
   // Scroll to top when order confirmation page is shown
   React.useEffect(() => {
@@ -1167,7 +1287,54 @@ export default function FSAHealthApp() {
     },
   ]);
   const recommendedProducts = products.filter(p => p.recommendedFor && !isOwned(p.id));
-  
+
+  // Carousel category filters for For You section
+  const bloodworkTags = ['vitamin-d', 'cholesterol', 'liver', 'iron', 'b-vitamins', 'ferritin', 'immune', 'inflammation'];
+  const sleepTags = ['sleep', 'recovery', 'stress', 'circadian', 'temperature'];
+  const workoutTags = ['cardio', 'strength', 'muscle', 'vo2max', 'running', 'cycling', 'hiit', 'conditioning', 'full-body'];
+
+  const bloodworkProducts = products.filter(p =>
+    !isOwned(p.id) && p.healthTags?.some(t => bloodworkTags.includes(t))
+  ).slice(0, 10);
+
+  const sleepProducts = products.filter(p =>
+    !isOwned(p.id) && p.healthTags?.some(t => sleepTags.includes(t))
+  ).slice(0, 10);
+
+  const workoutProducts = products.filter(p =>
+    !isOwned(p.id) && p.healthTags?.some(t => workoutTags.includes(t))
+  ).slice(0, 10);
+
+  // LMN expiring soon - products that would typically have LMN coverage
+  const lmnExpiringProducts = products.filter(p =>
+    !isOwned(p.id) && p.healthTags?.some(t =>
+      ['sleep', 'vitamin-d', 'cholesterol', 'liver', 'inflammation', 'recovery', 'cardio', 'strength'].includes(t)
+    )
+  ).slice(0, 8);
+
+  // High trust score products
+  const highTrustProducts = products.filter(p =>
+    !isOwned(p.id) && p.trustScore && p.trustScore >= 8.5
+  ).slice(0, 10);
+
+  // Light Labs tested products (Thorne and Heart & Soil)
+  const lightLabsProducts = products.filter(p =>
+    !isOwned(p.id) && (p.brand === 'Thorne' || p.brand === 'Heart & Soil')
+  ).slice(0, 10);
+
+  // Discover more - products not in any carousel
+  const carouselProductIds = new Set([
+    ...bloodworkProducts.map(p => p.id),
+    ...sleepProducts.map(p => p.id),
+    ...workoutProducts.map(p => p.id),
+    ...lightLabsProducts.map(p => p.id),
+    ...lmnExpiringProducts.map(p => p.id),
+    ...highTrustProducts.map(p => p.id),
+  ]);
+  const discoverMoreProducts = products.filter(p =>
+    !isOwned(p.id) && !carouselProductIds.has(p.id)
+  );
+
   const filteredProducts = products.filter(p => {
     const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
     const matchesSearch = searchQuery === '' || 
@@ -1304,6 +1471,15 @@ export default function FSAHealthApp() {
                       </div>
                       <span className="font-bold text-lg text-gray-900">${formatPrice(cartTotal.toFixed(2))}</span>
                     </div>
+                  </div>
+                </div>
+
+                {/* LMN Ready Message */}
+                <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center gap-3">
+                  <span className="text-2xl">⚡</span>
+                  <div>
+                    <div className="font-semibold text-amber-900">Ready to go — no paperwork needed!</div>
+                    <div className="text-sm text-amber-700">Your LMNs are on file. Just tap checkout.</div>
                   </div>
                 </div>
               </div>
@@ -1727,6 +1903,12 @@ export default function FSAHealthApp() {
                 >
                   Place Order
                 </button>
+                <div className="flex items-center justify-center gap-2 mt-3 text-sm text-gray-600">
+                  <svg className="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  <span>LMNs & receipts saved instantly to Orders</span>
+                </div>
                 </div>
               </div>
               )}
@@ -1737,7 +1919,7 @@ export default function FSAHealthApp() {
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40">
           <div className="max-w-md mx-auto flex">
-            {/* For You */}
+            {/* Home */}
             <button
               onClick={() => {
                 setShowCart(false);
@@ -1748,25 +1930,25 @@ export default function FSAHealthApp() {
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
               </svg>
-              <span className="text-xs font-medium">For You</span>
+              <span className="text-xs font-medium">Home</span>
             </button>
 
-            {/* Shop */}
+            {/* Insights */}
             <button
               onClick={() => {
                 setShowCart(false);
-                setCurrentView('shop');
+                setCurrentView('insights');
               }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
               </svg>
-              <span className="text-xs font-medium">Shop</span>
+              <span className="text-xs font-medium">Insights</span>
             </button>
 
             {/* Rewards */}
@@ -1783,22 +1965,6 @@ export default function FSAHealthApp() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
               </svg>
               <span className="text-xs font-medium">Rewards</span>
-            </button>
-
-            {/* Insights */}
-            <button
-              onClick={() => {
-                setShowCart(false);
-                setCurrentView('insights');
-              }}
-              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
-              }`}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-              </svg>
-              <span className="text-xs font-medium">Insights</span>
             </button>
 
             {/* Orders */}
@@ -2047,7 +2213,7 @@ export default function FSAHealthApp() {
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40">
           <div className="max-w-md mx-auto flex">
-            {/* For You */}
+            {/* Home */}
             <button
               onClick={() => {
                 setShowOrderConfirmation(false);
@@ -2059,26 +2225,26 @@ export default function FSAHealthApp() {
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
               </svg>
-              <span className="text-xs font-medium">For You</span>
+              <span className="text-xs font-medium">Home</span>
             </button>
 
-            {/* Shop */}
+            {/* Insights */}
             <button
               onClick={() => {
                 setShowOrderConfirmation(false);
                 setConfirmedOrder(null);
-                setCurrentView('shop');
+                setCurrentView('insights');
               }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
               </svg>
-              <span className="text-xs font-medium">Shop</span>
+              <span className="text-xs font-medium">Insights</span>
             </button>
 
             {/* Rewards */}
@@ -2096,23 +2262,6 @@ export default function FSAHealthApp() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
               </svg>
               <span className="text-xs font-medium">Rewards</span>
-            </button>
-
-            {/* Insights */}
-            <button
-              onClick={() => {
-                setShowOrderConfirmation(false);
-                setConfirmedOrder(null);
-                setCurrentView('insights');
-              }}
-              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
-              }`}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-              </svg>
-              <span className="text-xs font-medium">Insights</span>
             </button>
 
             {/* Orders */}
@@ -2592,13 +2741,24 @@ export default function FSAHealthApp() {
               Owned
             </div>
           )}
-          {hasDiscount && !owned && (
-            <div className="absolute top-4 right-4 bg-teal-700 text-white text-sm font-semibold px-3 py-1.5 rounded-full">
-              {currentTier.discount}% OFF
+          {/* Price overlay - bottom right */}
+          {!owned && (
+            <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl px-4 py-2 shadow-lg">
+              {hasDiscount ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xl font-bold text-gray-900">${formatPrice(discountedPrice)}</span>
+                  <span className="text-sm text-gray-400 line-through">${formatPrice(selectedProduct.price)}</span>
+                  <span className="px-2 py-0.5 bg-teal-700 text-white text-xs font-semibold rounded-full">
+                    {currentTier.discount}% OFF
+                  </span>
+                </div>
+              ) : (
+                <span className="text-xl font-bold text-gray-900">${formatPrice(selectedProduct.price)}</span>
+              )}
             </div>
           )}
           {!owned && selectedProductLmn && (
-            <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl px-4 py-3 shadow-lg">
+            <div className="absolute bottom-4 left-4 right-24 bg-white/95 backdrop-blur-sm rounded-xl px-4 py-3 shadow-lg">
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-emerald-600">✓</span>
                 <span className="text-gray-700 font-medium">LMN on file</span>
@@ -2614,8 +2774,11 @@ export default function FSAHealthApp() {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm text-gray-500 uppercase tracking-wide">{selectedProduct.brand}</span>
             {selectedProduct.trustScore && selectedProduct.trustScore >= 8.0 && !selectedProduct.brand.includes('Blueprint') && (
-              <span className="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-2 py-1 rounded-full font-medium">
-                {selectedProduct.trustScore} {selectedProduct.trustScore >= 9.0 ? 'Excellent' : 'Very Good'} Trust Score
+              <span className="inline-flex items-center gap-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded-full font-medium">
+                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                {selectedProduct.trustScore} Trust Score
               </span>
             )}
           </div>
@@ -2623,21 +2786,39 @@ export default function FSAHealthApp() {
           <p className="text-gray-500 text-sm mt-1">{selectedProduct.productType}</p>
           <p className="text-gray-600 mt-2">{selectedProduct.description}</p>
 
-          {!owned && (
-            <div className="mt-4">
-              {hasDiscount ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl font-bold">${formatPrice(discountedPrice)}</span>
-                  <span className="text-xl text-gray-400 line-through">${formatPrice(selectedProduct.price)}</span>
-                  <span className="px-2 py-1 bg-teal-100 text-teal-800 rounded-full text-sm font-semibold">
-                    {currentTier.name} · {currentTier.discount}% off
-                  </span>
+          {/* Light Labs Testing Badge - for Thorne and Heart & Soil */}
+          {(selectedProduct.brand === 'Thorne' || selectedProduct.brand === 'Heart & Soil') && (() => {
+            const lightLabsData = {
+              'thorne-vitamin-d': { month: 'JAN 2025', passed: 32, total: 32 },
+              'thorne-magnesium': { month: 'DEC 2024', passed: 28, total: 28 },
+              'thorne-omega-3': { month: 'FEB 2025', passed: 45, total: 45 },
+              'thorne-b-complex': { month: 'NOV 2024', passed: 36, total: 36 },
+              'heart-soil-beef-organs': { month: 'JAN 2025', passed: 24, total: 24 },
+              'heart-soil-liver': { month: 'DEC 2024', passed: 18, total: 18 },
+            };
+            const data = lightLabsData[selectedProduct.id] || { month: 'FEB 2025', passed: 32, total: 32 };
+            return (
+              <div className="mt-4 p-3 bg-gray-50 rounded-xl flex items-center gap-3">
+                <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
+                  <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
                 </div>
-              ) : (
-                <div className="text-3xl font-bold">${formatPrice(selectedProduct.price)}</div>
-              )}
-            </div>
-          )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-gray-900 font-medium">Tested by Light Labs in</span>
+                    <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs font-semibold">{data.month}</span>
+                  </div>
+                  <div className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
+                    <span>{data.passed} of {data.total} tests passed for purity</span>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {owned && (
             <div className="mt-6 p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
@@ -2683,6 +2864,12 @@ export default function FSAHealthApp() {
                   ${(fsaBalance - discountedPrice).toLocaleString()}
                 </span>
               </div>
+              {lmnExpiringProducts.some(p => p.id === selectedProduct.id) && (
+                <div className="mt-3 pt-3 border-t border-gray-200 flex items-center gap-2 text-sm">
+                  <span>⚡</span>
+                  <span className="text-gray-700">LMN already on file. Expires Dec 1. <span className="font-semibold text-teal-700">Buy now</span></span>
+                </div>
+              )}
             </div>
           )}
 
@@ -2882,8 +3069,18 @@ export default function FSAHealthApp() {
 
           {/* Drawer Content - Scrollable */}
           <div className="overflow-y-auto h-[calc(100%-64px)]">
+            {/* Connected Provider */}
+            <div className="px-4 pt-4 pb-2">
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <svg className="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+                <span>Connected to <span className="font-medium text-gray-700">Navia</span></span>
+              </div>
+            </div>
+
             {/* Both Balances at Top */}
-            <div className="p-4">
+            <div className="px-4 pb-4">
               <div className="grid grid-cols-2 gap-3">
                 {/* Current Balance */}
                 <div className="bg-gray-100 rounded-xl p-4">
@@ -3056,6 +3253,645 @@ export default function FSAHealthApp() {
           </>
         )}
 
+        {/* CATEGORY FILTER VIEW - full page slides in from right */}
+        {showCategoryFilter && (
+          <div className="absolute inset-0 bg-white z-[60] animate-slide-in-right flex flex-col">
+            {/* Header with back button */}
+            <div className="bg-white border-b border-gray-100 px-4 pt-12 pb-4 flex items-center gap-3 flex-shrink-0">
+              <button
+                onClick={() => {
+                  setShowCategoryFilter(false);
+                  setFilterCategory(null);
+                }}
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h1 className="text-xl font-bold text-gray-900">{filterCategory}</h1>
+            </div>
+
+            {/* Product Grid - scrollable */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 pb-4 hide-scrollbar" style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}>
+              <p className="text-sm text-gray-500 mb-3">
+                {products.filter(p => p.category === filterCategory && !isOwned(p.id)).length} products
+              </p>
+              <div className="grid grid-cols-2 gap-3 items-start">
+                {products
+                  .filter(p => p.category === filterCategory && !isOwned(p.id))
+                  .map(product => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onClick={() => {
+                        setSelectedProduct(product);
+                        setSelectedProductLmn(null);
+                      }}
+                    />
+                  ))}
+              </div>
+            </div>
+
+            {/* Bottom Navigation */}
+            <div className="bg-white border-t border-gray-100 flex-shrink-0">
+              <div className="flex">
+                {/* Home */}
+                <button
+                  onClick={() => {
+                    setShowCategoryFilter(false);
+                    setFilterCategory(null);
+                    setCurrentView('home');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-teal-700"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                  </svg>
+                  <span className="text-xs font-medium">Home</span>
+                </button>
+
+                {/* Insights */}
+                <button
+                  onClick={() => {
+                    setShowCategoryFilter(false);
+                    setFilterCategory(null);
+                    setCurrentView('insights');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                  </svg>
+                  <span className="text-xs font-medium">Insights</span>
+                </button>
+
+                {/* Rewards */}
+                <button
+                  onClick={() => {
+                    setShowCategoryFilter(false);
+                    setFilterCategory(null);
+                    setCurrentView('rewards');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Rewards</span>
+                </button>
+
+                {/* Orders */}
+                <button
+                  onClick={() => {
+                    setShowCategoryFilter(false);
+                    setFilterCategory(null);
+                    setCurrentView('orders');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Orders</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SEARCH RESULTS VIEW - full page slides in from right */}
+        {showSearchResults && (
+          <div className="absolute inset-0 bg-white z-[60] animate-slide-in-right flex flex-col">
+            {/* Header with back button and search input */}
+            <div className="bg-white border-b border-gray-100 px-4 pt-12 pb-4 flex items-center gap-3 flex-shrink-0">
+              <button
+                onClick={() => {
+                  setShowSearchResults(false);
+                  setHomeSearchQuery('');
+                }}
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors flex-shrink-0"
+              >
+                <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <div className="relative flex-1">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={homeSearchQuery}
+                  onChange={(e) => setHomeSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* Search Results - scrollable */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 pb-4 hide-scrollbar" style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}>
+              {(() => {
+                const query = homeSearchQuery.toLowerCase();
+
+                // Special search mappings for curated searches
+                const searchResults = products.filter(p => {
+                  if (isOwned(p.id)) return false;
+
+                  // "bulking up" - protein, muscle, strength, resistance products
+                  if (query === 'bulking up') {
+                    return p.healthTags?.some(t => ['protein', 'muscle', 'strength', 'resistance'].includes(t)) ||
+                           p.productType?.toLowerCase().includes('protein') ||
+                           p.name.toLowerCase().includes('protein') ||
+                           p.name.toLowerCase().includes('creatine');
+                  }
+
+                  // "animal-based" - whey products and Heart & Soil brand
+                  if (query === 'animal-based') {
+                    return p.brand === 'Heart & Soil' ||
+                           p.name.toLowerCase().includes('whey') ||
+                           p.description?.toLowerCase().includes('whey');
+                  }
+
+                  // "mattresses" - all mattress products
+                  if (query === 'mattresses' || query === 'mattress') {
+                    return p.productType?.toLowerCase().includes('mattress') ||
+                           p.name.toLowerCase().includes('mattress');
+                  }
+
+                  // Default search - name, brand, description, healthTags, productType
+                  return p.name.toLowerCase().includes(query) ||
+                         p.brand.toLowerCase().includes(query) ||
+                         p.description?.toLowerCase().includes(query) ||
+                         p.productType?.toLowerCase().includes(query) ||
+                         p.healthTags?.some(tag => tag.toLowerCase().includes(query));
+                });
+                return (
+                  <>
+                    <p className="text-sm text-gray-500 mb-3">
+                      {searchResults.length} results for "{homeSearchQuery}"
+                    </p>
+                    {searchResults.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-3 items-start">
+                        {searchResults.map(product => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            onClick={() => {
+                              setSelectedProduct(product);
+                              setSelectedProductLmn(null);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <div className="text-4xl mb-3">🔍</div>
+                        <p className="text-gray-500">No products found</p>
+                        <p className="text-sm text-gray-400 mt-1">Try a different search term</p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+
+            {/* Bottom Navigation */}
+            <div className="bg-white border-t border-gray-100 flex-shrink-0">
+              <div className="flex">
+                {/* Home */}
+                <button
+                  onClick={() => {
+                    setShowSearchResults(false);
+                    setHomeSearchQuery('');
+                    setCurrentView('home');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-teal-700"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                  </svg>
+                  <span className="text-xs font-medium">Home</span>
+                </button>
+
+                {/* Insights */}
+                <button
+                  onClick={() => {
+                    setShowSearchResults(false);
+                    setHomeSearchQuery('');
+                    setCurrentView('insights');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                  </svg>
+                  <span className="text-xs font-medium">Insights</span>
+                </button>
+
+                {/* Rewards */}
+                <button
+                  onClick={() => {
+                    setShowSearchResults(false);
+                    setHomeSearchQuery('');
+                    setCurrentView('rewards');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Rewards</span>
+                </button>
+
+                {/* Orders */}
+                <button
+                  onClick={() => {
+                    setShowSearchResults(false);
+                    setHomeSearchQuery('');
+                    setCurrentView('orders');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Orders</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* EXPANDED CAROUSEL VIEW - full page slides in from right */}
+        {expandedCarousel && (
+          <div className="absolute inset-0 bg-white z-[60] animate-slide-in-right flex flex-col">
+            {/* Header with back button */}
+            <div className="bg-white border-b border-gray-100 px-4 pt-12 pb-4 flex items-center gap-3 flex-shrink-0">
+              <button
+                onClick={() => setExpandedCarousel(null)}
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h1 className="text-xl font-bold text-gray-900">{expandedCarousel.title}</h1>
+            </div>
+
+            {/* Product Grid - scrollable */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 pb-24 hide-scrollbar" style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm text-gray-500">
+                  {expandedCarousel.products.length} products
+                </p>
+                <button
+                  onClick={() => {
+                    expandedCarousel.products.forEach(product => {
+                      if (!cart.some(item => item.id === product.id)) {
+                        setCart(prev => [...prev, product]);
+                      }
+                    });
+                  }}
+                  className="text-sm font-semibold text-teal-700 hover:text-teal-800"
+                >
+                  Add all to cart
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 items-start">
+                {expandedCarousel.products.map(product => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onClick={() => {
+                      setSelectedProduct(product);
+                      setSelectedProductLmn(null);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Fixed Add All Button */}
+            <div className="absolute bottom-16 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent pt-8">
+              <button
+                onClick={() => {
+                  expandedCarousel.products.forEach(product => {
+                    if (!cart.some(item => item.id === product.id)) {
+                      setCart(prev => [...prev, product]);
+                    }
+                  });
+                  setExpandedCarousel(null);
+                  setShowCart(true);
+                }}
+                className="w-full py-4 bg-teal-700 text-white rounded-2xl font-semibold text-lg hover:bg-teal-800 transition-colors shadow-lg"
+              >
+                Add all {expandedCarousel.products.length} items to cart
+              </button>
+            </div>
+
+            {/* Bottom Navigation */}
+            <div className="bg-white border-t border-gray-100 flex-shrink-0">
+              <div className="flex">
+                {/* Home */}
+                <button
+                  onClick={() => {
+                    setExpandedCarousel(null);
+                    setCurrentView('home');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-teal-700"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                  </svg>
+                  <span className="text-xs font-medium">Home</span>
+                </button>
+
+                {/* Insights */}
+                <button
+                  onClick={() => {
+                    setExpandedCarousel(null);
+                    setCurrentView('insights');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                  </svg>
+                  <span className="text-xs font-medium">Insights</span>
+                </button>
+
+                {/* Rewards */}
+                <button
+                  onClick={() => {
+                    setExpandedCarousel(null);
+                    setCurrentView('rewards');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Rewards</span>
+                </button>
+
+                {/* Orders */}
+                <button
+                  onClick={() => {
+                    setExpandedCarousel(null);
+                    setCurrentView('orders');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Orders</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* AI RECOMMENDATIONS VIEW - full page slides in from right */}
+        {showAiRecommendations && (
+          <div className="absolute inset-0 bg-white z-[60] animate-slide-in-right flex flex-col">
+            {/* Header with back button */}
+            <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-4 pt-12 pb-4 flex items-center gap-3 flex-shrink-0">
+              <button
+                onClick={() => setShowAiRecommendations(false)}
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
+              >
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                  <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+                  </svg>
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-white">Recommended for You</h1>
+                  <p className="text-xs text-white/70">Based on your health data</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Products - scrollable */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 pb-24 hide-scrollbar" style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}>
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm text-gray-500">3 products recommended for you</p>
+                <button
+                  onClick={() => {
+                    const recProducts = ['thorne-vitamin-d', 'thorne-magnesium', 'thorne-omega-3'];
+                    recProducts.forEach(id => {
+                      const product = products.find(p => p.id === id);
+                      if (product && !cart.some(item => item.id === id)) {
+                        setCart(prev => [...prev, product]);
+                      }
+                    });
+                  }}
+                  className="text-sm font-semibold text-teal-700 hover:text-teal-800"
+                >
+                  Add all to cart
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {/* Vitamin D Card */}
+                {(() => {
+                  const vitD = products.find(p => p.id === 'thorne-vitamin-d');
+                  if (!vitD) return null;
+                  return (
+                    <button
+                      onClick={() => {
+                        setSelectedProduct(vitD);
+                        setSelectedProductLmn(null);
+                        setShowAiRecommendations(false);
+                      }}
+                      className="w-full bg-white rounded-xl border border-gray-200 p-4 text-left hover:border-emerald-300 hover:shadow-md transition-all"
+                    >
+                      <div className="flex gap-4">
+                        <img src={vitD.image} alt={vitD.name} className="w-20 h-20 object-contain rounded-lg bg-gray-50" />
+                        <div className="flex-1">
+                          <div className="text-xs text-gray-500 mb-1">{vitD.brand}</div>
+                          <div className="font-semibold text-gray-900 mb-1">{vitD.name}</div>
+                          <div className="text-sm font-bold text-teal-700">${vitD.price}</div>
+                        </div>
+                      </div>
+                      <div className="mt-3 bg-emerald-50 rounded-lg p-3 border border-emerald-100">
+                        <div className="flex items-start gap-2">
+                          <svg className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+                          </svg>
+                          <div>
+                            <p className="text-xs font-medium text-emerald-800">Why this is recommended</p>
+                            <p className="text-xs text-emerald-700 mt-1">Your Vitamin D is at 28 ng/mL — continue supplementing to reach optimal levels (40-60 ng/mL). You've improved from 19 ng/mL over 3 months!</p>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
+
+                {/* Magnesium Card */}
+                {(() => {
+                  const mag = products.find(p => p.id === 'thorne-magnesium');
+                  if (!mag) return null;
+                  return (
+                    <button
+                      onClick={() => {
+                        setSelectedProduct(mag);
+                        setSelectedProductLmn(null);
+                        setShowAiRecommendations(false);
+                      }}
+                      className="w-full bg-white rounded-xl border border-gray-200 p-4 text-left hover:border-emerald-300 hover:shadow-md transition-all"
+                    >
+                      <div className="flex gap-4">
+                        <img src={mag.image} alt={mag.name} className="w-20 h-20 object-contain rounded-lg bg-gray-50" />
+                        <div className="flex-1">
+                          <div className="text-xs text-gray-500 mb-1">{mag.brand}</div>
+                          <div className="font-semibold text-gray-900 mb-1">{mag.name}</div>
+                          <div className="text-sm font-bold text-teal-700">${mag.price}</div>
+                        </div>
+                      </div>
+                      <div className="mt-3 bg-emerald-50 rounded-lg p-3 border border-emerald-100">
+                        <div className="flex items-start gap-2">
+                          <svg className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+                          </svg>
+                          <div>
+                            <p className="text-xs font-medium text-emerald-800">Why this is recommended</p>
+                            <p className="text-xs text-emerald-700 mt-1">Your HRV is running 15% below baseline at 38ms, and your sleep score dropped to 72. Magnesium glycinate may help improve both sleep quality and HRV.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
+
+                {/* Omega-3 Card */}
+                {(() => {
+                  const omega = products.find(p => p.id === 'thorne-omega-3');
+                  if (!omega) return null;
+                  return (
+                    <button
+                      onClick={() => {
+                        setSelectedProduct(omega);
+                        setSelectedProductLmn(null);
+                        setShowAiRecommendations(false);
+                      }}
+                      className="w-full bg-white rounded-xl border border-gray-200 p-4 text-left hover:border-emerald-300 hover:shadow-md transition-all"
+                    >
+                      <div className="flex gap-4">
+                        <img src={omega.image} alt={omega.name} className="w-20 h-20 object-contain rounded-lg bg-gray-50" />
+                        <div className="flex-1">
+                          <div className="text-xs text-gray-500 mb-1">{omega.brand}</div>
+                          <div className="font-semibold text-gray-900 mb-1">{omega.name}</div>
+                          <div className="text-sm font-bold text-teal-700">${omega.price}</div>
+                        </div>
+                      </div>
+                      <div className="mt-3 bg-emerald-50 rounded-lg p-3 border border-emerald-100">
+                        <div className="flex items-start gap-2">
+                          <svg className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+                          </svg>
+                          <div>
+                            <p className="text-xs font-medium text-emerald-800">Why this is recommended</p>
+                            <p className="text-xs text-emerald-700 mt-1">Your hs-CRP shows moderate inflammation. High-concentration EPA omega-3s are clinically proven to reduce inflammatory markers and support recovery.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Fixed Add All Button */}
+            <div className="absolute bottom-16 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent pt-8">
+              <button
+                onClick={() => {
+                  const recProducts = ['thorne-vitamin-d', 'thorne-magnesium', 'thorne-omega-3'];
+                  recProducts.forEach(id => {
+                    const product = products.find(p => p.id === id);
+                    if (product && !cart.some(item => item.id === id)) {
+                      setCart(prev => [...prev, product]);
+                    }
+                  });
+                  setShowAiRecommendations(false);
+                  setShowCart(true);
+                }}
+                className="w-full py-4 bg-teal-700 text-white rounded-2xl font-semibold text-lg hover:bg-teal-800 transition-colors shadow-lg"
+              >
+                Add all 3 items to cart
+              </button>
+            </div>
+
+            {/* Bottom Navigation */}
+            <div className="bg-white border-t border-gray-100 flex-shrink-0">
+              <div className="flex">
+                {/* Home */}
+                <button
+                  onClick={() => {
+                    setShowAiRecommendations(false);
+                    setCurrentView('home');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                  </svg>
+                  <span className="text-xs font-medium">Home</span>
+                </button>
+                {/* Insights */}
+                <button
+                  onClick={() => {
+                    setShowAiRecommendations(false);
+                    setCurrentView('insights');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-teal-700"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                  </svg>
+                  <span className="text-xs font-medium">Insights</span>
+                </button>
+                {/* Rewards */}
+                <button
+                  onClick={() => {
+                    setShowAiRecommendations(false);
+                    setCurrentView('rewards');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Rewards</span>
+                </button>
+                {/* Orders */}
+                <button
+                  onClick={() => {
+                    setShowAiRecommendations(false);
+                    setCurrentView('orders');
+                  }}
+                  className="flex-1 py-4 flex flex-col items-center gap-1 text-gray-400"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                  </svg>
+                  <span className="text-xs font-medium">Orders</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Scrollable content area */}
         <div
           ref={shopScrollRef}
@@ -3192,65 +4028,158 @@ export default function FSAHealthApp() {
         {selectedProduct && renderProductDetail()}
 
         {/* HOME VIEW */}
-        {!selectedProduct && currentView === 'home' && (
+        {!selectedProduct && currentView === 'home' && !showCategoryFilter && !showSearchResults && !expandedCarousel && (
           <>
-            {/* Personalized Recommendations */}
-            <div className="px-6 pt-6 mb-6">
-              <h2 className="text-xl font-bold text-teal-700 mb-1">Recommended for You</h2>
-              <p className="text-xs text-gray-500 mb-2">Based on your connected health data</p>
-              <button
-                onClick={() => setCurrentView('insights')}
-                className="flex items-center gap-3 mb-4 overflow-x-auto hide-scrollbar text-left"
-                style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}
-              >
-                {dataSources.filter(s => s.connected).slice(0, 5).map(source => (
-                  <div key={source.id} className="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
-                    <span>{source.name}</span>
-                    <svg className="w-3.5 h-3.5 text-teal-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                    </svg>
-                  </div>
-                ))}
-              </button>
-              <div className="space-y-3">
-                {recommendedProducts.map((product, index) => {
-                  // Map LMN coverage to first 4 recommended products based on health condition overlap
-                  let lmnCoverage = null;
-                  if (index < 4) {
-                    // Match products to existing LMNs based on their health tags/metrics
-                    if (product.healthTags?.some(t => ['sleep', 'recovery', 'stress'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Sarah Chen, MD', expires: '2025-11-10', condition: 'Sleep Disorder' };
-                    } else if (product.healthTags?.some(t => ['vitamin-d', 'immune', 'bone-health'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Sarah Chen, MD', expires: '2025-12-01', condition: 'Vitamin D Deficiency' };
-                    } else if (product.healthTags?.some(t => ['cholesterol', 'heart', 'cardiovascular', 'liver'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Sarah Chen, MD', expires: '2026-01-05', condition: 'Cardiovascular Prevention' };
-                    } else if (product.healthTags?.some(t => ['inflammation', 'longevity', 'antioxidant'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Sarah Chen, MD', expires: '2026-01-18', condition: 'Chronic Inflammation' };
-                    } else if (product.healthTags?.some(t => ['cortisol', 'adrenal', 'anxiety'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Michael Torres, PT', expires: '2025-12-18', condition: 'Chronic Pain' };
-                    } else if (product.healthTags?.some(t => ['cardio', 'vo2max', 'cycling', 'running'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Sarah Chen, MD', expires: '2026-01-05', condition: 'Obesity/Cardiovascular' };
-                    } else if (product.healthTags?.some(t => ['strength', 'muscle'].includes(t))) {
-                      lmnCoverage = { provider: 'Dr. Sarah Chen, MD', expires: '2026-01-05', condition: 'Physical Rehabilitation' };
+            {/* Search Bar */}
+            <div className="px-6 pt-6 pb-3 relative">
+              <div className="relative">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={homeSearchQuery}
+                  onChange={(e) => setHomeSearchQuery(e.target.value)}
+                  onFocus={() => setSearchInputFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchInputFocused(false), 200)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && homeSearchQuery.trim()) {
+                      setRecentSearches(prev => [homeSearchQuery.trim(), ...prev.filter(s => s !== homeSearchQuery.trim())].slice(0, 10));
+                      setShowSearchResults(true);
+                      setSearchInputFocused(false);
                     }
-                  }
-                  
-                  return (
-                    <RecommendationCard
+                  }}
+                  className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              {/* Recent Searches Dropdown */}
+              {searchInputFocused && recentSearches.length > 0 && (
+                <div className="absolute left-6 right-6 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 z-50 overflow-hidden">
+                  <div className="px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wide border-b border-gray-100">Recent Searches</div>
+                  {recentSearches.slice(0, 5).map((search, index) => (
+                    <button
+                      key={index}
+                      onClick={() => {
+                        setHomeSearchQuery(search);
+                        setShowSearchResults(true);
+                        setSearchInputFocused(false);
+                      }}
+                      className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3"
+                    >
+                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      {search}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="px-6 pb-4">
+              <div className="flex gap-2 overflow-x-auto pb-2 -mx-6 px-6 hide-scrollbar" style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}>
+                {categories.filter(cat => cat !== 'All').map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      setFilterCategory(cat);
+                      setShowCategoryFilter(true);
+                    }}
+                    className="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Carousels */}
+            <div className="pt-2">
+              <CarouselSection
+                title="Based on your blood work"
+                products={bloodworkProducts}
+                onProductClick={(product) => {
+                  setSelectedProduct(product);
+                  setSelectedProductLmn(null);
+                }}
+                onHeaderClick={(title, products) => setExpandedCarousel({ title, products })}
+              />
+
+              <CarouselSection
+                title="Based on your sleep trends"
+                products={sleepProducts}
+                onProductClick={(product) => {
+                  setSelectedProduct(product);
+                  setSelectedProductLmn(null);
+                }}
+                onHeaderClick={(title, products) => setExpandedCarousel({ title, products })}
+              />
+
+              <CarouselSection
+                title="Based on your workout stats"
+                products={workoutProducts}
+                onProductClick={(product) => {
+                  setSelectedProduct(product);
+                  setSelectedProductLmn(null);
+                }}
+                onHeaderClick={(title, products) => setExpandedCarousel({ title, products })}
+              />
+
+              <CarouselSection
+                title="Tested by Light Labs"
+                products={lightLabsProducts}
+                onProductClick={(product) => {
+                  setSelectedProduct(product);
+                  setSelectedProductLmn(null);
+                }}
+                onHeaderClick={(title, products) => setExpandedCarousel({ title, products })}
+              />
+
+              <CarouselSection
+                title="LMN expiring soon"
+                products={lmnExpiringProducts}
+                onProductClick={(product) => {
+                  setSelectedProduct(product);
+                  setSelectedProductLmn(null);
+                }}
+                onHeaderClick={(title, products) => setExpandedCarousel({ title, products })}
+              />
+
+              <CarouselSection
+                title="High trust score"
+                products={highTrustProducts}
+                onProductClick={(product) => {
+                  setSelectedProduct(product);
+                  setSelectedProductLmn(null);
+                }}
+                onHeaderClick={(title, products) => setExpandedCarousel({ title, products })}
+              />
+            </div>
+
+            {/* Discover More Section */}
+            {discoverMoreProducts.length > 0 && (
+              <div className="px-6 pt-6 pb-8">
+                <h3 className="font-semibold text-gray-900 mb-4">Discover more</h3>
+                <div className="grid grid-cols-2 gap-3 items-start">
+                  {discoverMoreProducts.map(product => (
+                    <ProductCard
                       key={product.id}
                       product={product}
                       onClick={() => {
                         setSelectedProduct(product);
-                        setSelectedProductLmn(lmnCoverage);
+                        setSelectedProductLmn(null);
                       }}
-                      lmnCoverage={lmnCoverage}
                     />
-                  );
-                })}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
+
 
         {/* RECOMMENDATIONS VIEW */}
         {!selectedProduct && currentView === 'recommendations' && (
@@ -3332,8 +4261,114 @@ export default function FSAHealthApp() {
         {/* INSIGHTS VIEW */}
         {!selectedProduct && currentView === 'insights' && (
           <>
-            {/* Health Signals Summary */}
+            {/* AI Functional Doctor Box */}
             <div className="px-6 pt-6 mb-6">
+              <div
+                className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-4 border border-emerald-200"
+                style={{ boxShadow: '0 8px 32px -4px rgba(16, 185, 129, 0.25), 0 4px 16px -2px rgba(20, 184, 166, 0.15)' }}
+              >
+                {/* Header */}
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 via-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-teal-200">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-gray-900 text-sm">Your Daily Health Brief</span>
+                      <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-gradient-to-r from-teal-500 to-emerald-500 text-white rounded">Beta</span>
+                    </div>
+                    <div className="text-xs text-gray-500">AI Insights · Updated 2h ago</div>
+                  </div>
+                </div>
+
+                {/* AI Message Content */}
+                <div className={`relative ${!aiInsightsExpanded ? 'max-h-36 overflow-hidden' : ''}`}>
+                  <div className="text-sm text-gray-700 space-y-3">
+                    {/* 24h Update */}
+                    <p>
+                      <span className="font-medium text-emerald-700">Today:</span> Your sleep score dropped to 72 last night, down from your 7-day average of 78. Your HRV is also running 15% below your baseline at 38ms — this could indicate accumulated stress or under-recovery.
+                    </p>
+
+                    {/* 3-Month Trends */}
+                    <p>
+                      <span className="font-medium text-teal-700">3-Month Trend:</span> Your Vitamin D has improved from 19 ng/mL → 28 ng/mL since starting supplementation, but you're still below optimal (40-60 ng/mL). Ferritin is stable but on the lower end. Your liver enzymes have been slightly elevated for 2 consecutive tests — worth discussing with your doctor.
+                    </p>
+
+                    {/* Warning */}
+                    <div className="flex items-start gap-2 bg-amber-50 rounded-lg p-2 border border-amber-200">
+                      <span className="text-amber-500 mt-0.5">⚠️</span>
+                      <p className="text-amber-800 text-xs">
+                        <span className="font-medium">Watch:</span> Elevated hs-CRP combined with poor sleep may indicate systemic inflammation. Consider prioritizing recovery this week.
+                      </p>
+                    </div>
+
+                    {/* Motivation */}
+                    <p>
+                      <span className="font-medium text-emerald-700">Win:</span> Your body fat dropped 1.2% and muscle mass increased 3 lbs since your last DEXA — your training is paying off! Keep it up.
+                    </p>
+
+                    {/* Recommendations - Tappable */}
+                    <button
+                      onClick={() => setShowAiRecommendations(true)}
+                      className="w-full bg-white/60 rounded-lg p-3 border border-emerald-100 hover:bg-white/80 hover:border-emerald-200 transition-colors text-left group"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="font-medium text-gray-900 text-xs">Recommended for you:</p>
+                        <svg className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 transition-colors" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </div>
+                      <div className="space-y-1.5 text-xs text-gray-600">
+                        <div className="flex items-center gap-2">
+                          <span className="w-1 h-1 rounded-full bg-emerald-500" />
+                          <span><span className="font-medium">Thorne Vitamin D</span> — continue to reach optimal levels</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-1 h-1 rounded-full bg-emerald-500" />
+                          <span><span className="font-medium">Thorne Magnesium</span> — may help improve sleep & HRV</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-1 h-1 rounded-full bg-emerald-500" />
+                          <span><span className="font-medium">Thorne Omega-3</span> — supports inflammation markers</span>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Fade overlay when collapsed */}
+                  {!aiInsightsExpanded && (
+                    <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-emerald-50 to-transparent pointer-events-none" />
+                  )}
+                </div>
+
+                {/* Expand/Collapse Button */}
+                <button
+                  onClick={() => setAiInsightsExpanded(!aiInsightsExpanded)}
+                  className="mt-3 w-full flex items-center justify-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800"
+                >
+                  {aiInsightsExpanded ? (
+                    <>
+                      Show less
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                      </svg>
+                    </>
+                  ) : (
+                    <>
+                      Read full brief
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Health Signals Summary */}
+            <div className="px-6 mb-6">
               <div className="bg-white rounded-2xl p-4 shadow-lg border border-gray-100">
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="font-semibold text-gray-900">Your Health Signals</h2>
@@ -3654,7 +4689,7 @@ export default function FSAHealthApp() {
         {/* Bottom Navigation */}
         <div className="bg-white border-t border-gray-100 flex-shrink-0">
           <div className="flex">
-            {/* For You */}
+            {/* Home */}
             <button
               onClick={() => {
                 setCurrentView('home');
@@ -3666,27 +4701,26 @@ export default function FSAHealthApp() {
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
               </svg>
-              <span className="text-xs font-medium">For You</span>
+              <span className="text-xs font-medium">Home</span>
             </button>
 
-            {/* Shop */}
+            {/* Insights */}
             <button
               onClick={() => {
-                setCurrentView('shop');
+                setCurrentView('insights');
                 setSelectedProduct(null);
-                setShopScrollPosition(0);
                 if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
               }}
               className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
               </svg>
-              <span className="text-xs font-medium">Shop</span>
+              <span className="text-xs font-medium">Insights</span>
             </button>
 
             {/* Rewards */}
@@ -3704,23 +4738,6 @@ export default function FSAHealthApp() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
               </svg>
               <span className="text-xs font-medium">Rewards</span>
-            </button>
-
-            {/* Insights */}
-            <button
-              onClick={() => {
-                setCurrentView('insights');
-                setSelectedProduct(null);
-                if (shopScrollRef.current) shopScrollRef.current.scrollTop = 0;
-              }}
-              className={`flex-1 py-4 flex flex-col items-center gap-1 transition-colors ${
-                currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
-              }`}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-              </svg>
-              <span className="text-xs font-medium">Insights</span>
             </button>
 
             {/* Orders */}
@@ -3795,7 +4812,7 @@ export default function FSAHealthApp() {
               {/* Bottom Navigation */}
               <div className="border-t border-gray-100 -mx-6 px-6 pt-2">
                 <div className="flex">
-                  {/* For You */}
+                  {/* Home */}
                   <button
                     onClick={() => {
                       setCartConfirmation(null);
@@ -3807,26 +4824,26 @@ export default function FSAHealthApp() {
                     }`}
                   >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                     </svg>
-                    <span className="text-xs font-medium">For You</span>
+                    <span className="text-xs font-medium">Home</span>
                   </button>
 
-                  {/* Shop */}
+                  {/* Insights */}
                   <button
                     onClick={() => {
                       setCartConfirmation(null);
                       setSelectedProduct(null);
-                      setCurrentView('shop');
+                      setCurrentView('insights');
                     }}
                     className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
-                      currentView === 'shop' ? 'text-teal-700' : 'text-gray-400'
+                      currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
                     }`}
                   >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
                     </svg>
-                    <span className="text-xs font-medium">Shop</span>
+                    <span className="text-xs font-medium">Insights</span>
                   </button>
 
                   {/* Rewards */}
@@ -3844,23 +4861,6 @@ export default function FSAHealthApp() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                     </svg>
                     <span className="text-xs font-medium">Rewards</span>
-                  </button>
-
-                  {/* Insights */}
-                  <button
-                    onClick={() => {
-                      setCartConfirmation(null);
-                      setSelectedProduct(null);
-                      setCurrentView('insights');
-                    }}
-                    className={`flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${
-                      currentView === 'insights' ? 'text-teal-700' : 'text-gray-400'
-                    }`}
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-                    </svg>
-                    <span className="text-xs font-medium">Insights</span>
                   </button>
 
                   {/* Orders */}
